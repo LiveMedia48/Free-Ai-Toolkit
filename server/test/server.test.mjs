@@ -27,7 +27,7 @@ before(async () => {
   const port = await freePort();
   base = "http://127.0.0.1:" + port;
   child = spawn(process.execPath, ["server.mjs"], {
-    cwd: new URL(".", import.meta.url),
+    cwd: new URL("../", import.meta.url),
     env: { ...process.env, PORT: String(port), ALLOWED_ORIGIN: allowedOrigin },
     stdio: "ignore"
   });
