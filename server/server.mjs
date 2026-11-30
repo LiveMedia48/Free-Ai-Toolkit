@@ -33,7 +33,19 @@ async function parseReply(response,provider){
   if(provider==="gemini")return(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n");
   return data.choices?.[0]?.message?.content||"";
 }
-async function generateImage(body){\n  const {apiKey,prompt,size="1024x1024"}=body||{};\n  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("A valid OpenAI API key is required.");\n  if(typeof prompt!=="string"||!prompt.trim()||prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");\n  if(!["1024x1024","1536x1024","1024x1536"].includes(size))throw new Error("Unsupported image size.");\n  const response=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:"gpt-image-1",prompt:prompt.trim(),size,n:1}),signal:AbortSignal.timeout(120000)});\n  const data=await response.json().catch(()=>({}));\n  if(!response.ok)throw new Error(String(data?.error?.message||"Image provider rejected the request.").slice(0,500));\n  const image=data?.data?.[0]?.b64_json;if(typeof image!=="string"||!image)throw new Error("Image provider returned no image data.");\n  return image;\n}\nasync function chat(body){
+async function generateImage(body){
+  const {apiKey,prompt,size="1024x1024"}=body||{};
+  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("A valid OpenAI API key is required.");
+  if(typeof prompt!=="string"||!prompt.trim()||prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");
+  if(!["1024x1024","1536x1024","1024x1536"].includes(size))throw new Error("Unsupported image size.");
+  const response=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:"gpt-image-1",prompt:prompt.trim(),size,n:1}),signal:AbortSignal.timeout(120000)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(String(data?.error?.message||"Image provider rejected the request.").slice(0,500));
+  const image=data?.data?.[0]?.b64_json;
+  if(typeof image!=="string"||!image)throw new Error("Image provider returned no image data.");
+  return image;
+}
+async function chat(body){
   const {provider,model,apiKey,baseUrl}=body||{};
   const messages=Array.isArray(body?.messages)?body.messages:[];
   if(![...Object.keys(providers),"anthropic","gemini"].includes(provider))throw new Error("Unsupported provider.");
