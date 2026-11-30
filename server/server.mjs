@@ -10,8 +10,8 @@ function isLoopbackHost(host){return host==="localhost"||host==="127.0.0.1"||hos
 function localSameOrigin(origin,hostHeader){try{const u=new URL(origin);return u.protocol==="http:"&&isLoopbackHost(u.hostname)&&u.host===hostHeader;}catch{return false;}}
 async function serveStatic(req,res,pathname){
   let decoded;try{decoded=decodeURIComponent(pathname);}catch{return send(res,400,{error:"Invalid URL path"},"");}
-  if(decoded.includes("\\\\")||decoded.split("/").some(part=>part===".."||part.startsWith(".")))return send(res,403,{error:"Forbidden"},"");
-  const relative=decoded==="/"?"index.html":decoded.replace(/^\\/+/, "");
+  if(decoded.includes("\\")||decoded.split("/").some(part=>part===".."||part.startsWith(".")))return send(res,403,{error:"Forbidden"},"");
+  const relative=decoded==="/"?"index.html":decoded.replace(/^\/+/, "");
   if(!(relative==="index.html"||relative.startsWith("assets/")||relative.startsWith("js/")))return send(res,404,{error:"Not found"},"");
   const file=resolve(PROJECT_ROOT,relative);
   if(!file.startsWith(PROJECT_ROOT+sep))return send(res,403,{error:"Forbidden"},"");
