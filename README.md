@@ -95,19 +95,25 @@ The request contains the user's provider key and model. The backend forwards it 
 └── LICENSE
 ```
 
-## Roadmap
+## Core readiness
 
-- [x] BYOK chat and multiple provider adapters
-- [x] Local one-command frontend + Node API run
-- [x] Optional Cloudflare Worker adapter
+- [x] One-command local run: frontend and Node API together
+- [x] BYOK chat, provider selection, connection test and key clearing
 - [x] Writing, translation, proofreading, summarization, coding and study workflows
-- [x] Browser-local text and PDF extraction
-- [x] OpenAI image generation and analysis (BYOK)
-- [x] Backend validation smoke tests and CI
-- [x] Cross-platform terminal and team run guide\n- [x] Common credential-pattern scan in CI
-- [ ] Additional vision-provider adapters
-- [ ] Optional user-owned authentication and storage adapters
-- [ ] Additional runtime adapters and provider-backed end-to-end tests
+- [x] Browser-local document extraction and explicit AI document analysis
+- [x] OpenAI image generation and image analysis (BYOK)
+- [x] Node backend validation tests and GitHub Actions CI
+- [x] Cross-platform terminal, team deployment and troubleshooting guide
+- [x] Tracked-file credential-pattern scan in CI
+
+## Optional extensions
+
+The core app runs without these. Teams may add integrations in infrastructure they control:
+
+- Additional vision-provider adapters
+- User-owned authentication, shared team accounts and storage
+- Additional backend runtime adapters
+- Provider-backed end-to-end tests (these require test credentials and may incur usage charges)
 
 ## License
 
