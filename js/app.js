@@ -31,6 +31,7 @@
     $("providerHint").textContent=ready?state.provider.toUpperCase()+" · Session ready":"Add your API key and your own API endpoint";
     document.querySelector(".key-indicator").classList.toggle("ready",ready);$("sendButton").disabled=state.busy;
   }
+  function clearConversation(){state.messages=[];$("conversation").replaceChildren();const welcome=document.createElement("div");welcome.className="welcome-message";welcome.id="welcomeMessage";const icon=document.createElement("div");icon.className="welcome-icon";icon.textContent="✳";const title=document.createElement("strong");title.textContent="Your next idea starts here.";const subtitle=document.createElement("span");subtitle.textContent="Choose a suggestion or type a message below.";welcome.append(icon,title,subtitle);$("conversation").append(welcome);}
   function addMessage(role,text,isError=false){
     $("welcomeMessage")?.remove();const item=document.createElement("div");item.className="message "+role+(isError?" error":"");
     const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=role==="user"?"●":"✳";
@@ -68,14 +69,14 @@
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeSettings();});
   $("providerSelect").addEventListener("change",e=>{state.provider=e.target.value;$("modelInput").value=defaults[state.provider].model;$("baseUrlInput").value="";updateBaseLabel();});
   $("toggleKey").addEventListener("click",()=>{const input=$("apiKeyInput");input.type=input.type==="password"?"text":"password";$("toggleKey").textContent=input.type==="password"?"Show":"Hide";});
-  $("clearKey").addEventListener("click",()=>{$("apiKeyInput").value="";state.apiKey="";state.messages=[];updateHint();$("settingsStatus").textContent="API key cleared from this page.";});
+  $("clearKey").addEventListener("click",()=>{$("apiKeyInput").value="";state.apiKey="";clearConversation();updateHint();$("settingsStatus").textContent="API key cleared from this page.";});
   $("saveSettings").addEventListener("click",()=>{
     const provider=$("providerSelect").value,key=$("apiKeyInput").value.trim(),endpoint=$("workerInput").value.trim().replace(/\/$/,"");
     const model=$("modelInput").value.trim(),base=$("baseUrlInput").value.trim();
     if(!key)return showError("Enter your API key.");if(!endpoint||!/^https:\/\//i.test(endpoint))return showError("Enter your own HTTPS backend endpoint.");
     if(!model)return showError("Enter a model name.");if(provider==="custom"&&!base)return showError("Enter the provider API base URL.");
     if(base&&!/^https:\/\//i.test(base))return showError("Provider API base URL must start with https://");
-    state.provider=provider;state.apiKey=key;state.endpoint=endpoint;state.model=model;state.baseUrl=base;state.messages=[];updateHint();
+    state.provider=provider;state.apiKey=key;state.endpoint=endpoint;state.model=model;state.baseUrl=base;clearConversation();updateHint();
     $("settingsStatus").textContent="Saved for this page session only. Your key is not persisted.";$("settingsStatus").className="settings-status";setTimeout(closeSettings,700);
   });
   function showError(message){$("settingsStatus").textContent=message;$("settingsStatus").className="settings-status error";}
