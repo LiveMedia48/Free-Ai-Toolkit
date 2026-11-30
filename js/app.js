@@ -80,6 +80,24 @@
     $("settingsStatus").textContent="Saved for this page session only. Your key is not persisted.";$("settingsStatus").className="settings-status";setTimeout(closeSettings,700);
   });
   function showError(message){$("settingsStatus").textContent=message;$("settingsStatus").className="settings-status error";}
+  $("testConnection").addEventListener("click",async()=>{
+    const provider=$("providerSelect").value,key=$("apiKeyInput").value.trim();
+    const endpoint=$("workerInput").value.trim().replace(/\\/$/,"");
+    const model=$("modelInput").value.trim(),baseUrl=$("baseUrlInput").value.trim();
+    if(!key)return showError("Enter your provider API key first.");
+    if(!endpoint||!/^https:\\/\\//i.test(endpoint))return showError("Enter your own HTTPS backend endpoint.");
+    if(!model)return showError("Enter a model name.");
+    if(provider==="custom"&&!baseUrl)return showError("Enter the custom provider base URL.");
+    const btn=$("testConnection");btn.disabled=true;$("settingsStatus").className="settings-status";$("settingsStatus").textContent="Testing connection…";
+    try{
+      const response=await fetch(endpoint+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,model,apiKey:key,baseUrl,messages:[{role:"user",content:"Reply with exactly: connection ok"}]})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Connection failed ("+response.status+").");
+      if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("Backend responded, but no AI reply was returned.");
+      $("settingsStatus").textContent="Connection successful · "+provider+" · "+model;
+    }catch(error){showError(error.message||"Could not connect. Check backend URL, CORS and provider key.");}
+    finally{btn.disabled=false;}
+  });
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();const value=$("promptInput").value.trim();if(!value)return;$("promptInput").value="";sendMessage(value);});
   document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>{$("promptInput").value=b.dataset.prompt+" ";$("promptInput").focus();}));
   document.querySelectorAll(".tool-chip").forEach(b=>b.addEventListener("click",()=>{$("promptInput").value=b.dataset.template;$("promptInput").focus();}));
