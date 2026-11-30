@@ -1,0 +1,33 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check browser JavaScript
+        run: node --check js/app.js
+      - name: Check Node backend
+        run: node --check server/server.mjs
+      - name: Check Worker module
+        run: node --input-type=module --check < worker/index.js
+      - name: Check required frontend hooks
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const html = readFileSync("index.html", "utf8");
+            const js = readFileSync("js/app.js", "utf8");
+            const ids = [...js.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]);
+            const missing = [...new Set(ids)].filter((id) => !new RegExp("id=\"" + id + "\"").test(html));
+            if (missing.length) { console.error("Missing HTML IDs:", missing.join(", ")); process.exit(1); }
+            console.log("Frontend IDs verified:", new Set(ids).size);
+          '
