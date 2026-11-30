@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 
 const PORT=Number(process.env.PORT||8787);
-const ALLOWED_ORIGIN=process.env.ALLOWED_ORIGIN||"*";
+const ALLOWED_ORIGINS=(process.env.ALLOWED_ORIGIN||"*").split(",").map(v=>v.trim()).filter(Boolean);
 const JSON_HEADERS={"Content-Type":"application/json; charset=utf-8"};
 const providers={
   openai:"https://api.openai.com/v1/chat/completions",
@@ -60,15 +60,16 @@ async function chat(body){
 }
 const server=createServer(async(req,res)=>{
   const origin=req.headers.origin||"";
-  const allowed=ALLOWED_ORIGIN==="*"||origin===ALLOWED_ORIGIN;
-  const corsOrigin=ALLOWED_ORIGIN==="*"?"*":(allowed?origin:"null");
+  const allowed=ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin);
+  const corsOrigin=ALLOWED_ORIGINS.includes("*")?"*":(allowed?origin:"null");
   if(req.method==="OPTIONS"){res.writeHead(204,{"Access-Control-Allow-Origin":corsOrigin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});return res.end();}
   if(req.url!=="/api/chat"){return send(res,404,{error:"Not found"},corsOrigin);}
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},corsOrigin);
   if(!allowed)return send(res,403,{error:"Origin not allowed."},corsOrigin);
-  let raw="";
-  req.on("data",chunk=>{raw+=chunk;if(raw.length>60000){req.destroy();}});
+  let raw="",tooLarge=false;
+  req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>60000){tooLarge=true;raw="";}});
   req.on("end",async()=>{
+    if(tooLarge)return send(res,413,{error:"Request too large (60 KB maximum)."},corsOrigin);
     try{const body=JSON.parse(raw);const reply=await chat(body);send(res,200,{reply},corsOrigin);}
     catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
   });
