@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  syntax:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +20,8 @@ jobs:
         run: node --check server/server.mjs
       - name: Check Worker module
         run: node --input-type=module --check < worker/index.js
+      - name: Run backend smoke tests
+        run: npm test --prefix server
       - name: Check required frontend hooks
         run: |
           node --input-type=module -e '
