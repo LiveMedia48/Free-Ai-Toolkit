@@ -1,46 +1,74 @@
 # Free AI Toolkit
 
-A global, open-source AI productivity workspace by **Live Media 48**. This is source code for people to run with **their own accounts and infrastructure**.
+A global, open-source AI productivity workspace by **Live Media 48**. The repository is software source code: every person deploys it with infrastructure and accounts they control.
 
-## Core principle: bring your own everything
+## BYO everything — no author-owned services
 
-- Each user supplies their own AI provider API key.
-- Each deployer hosts the frontend and backend on infrastructure they control.
-- Each deployer configures their own database, storage, authentication and integrations if/when they need them.
-- This repository contains no Live Media 48 API keys, Cloudflare account credentials, hosted backend, database or shared billing.
-- No account belonging to the project author is required to use the software.
+- Bring your own AI provider API key and pay that provider directly.
+- Host the frontend and backend on infrastructure you control.
+- Connect your own optional database, authentication, storage, image provider or other integrations.
+- No Live Media 48 API keys, Cloudflare account, hosted backend, database, storage or shared billing are used.
+- Cloudflare is optional. The included Node.js server is a portable alternative; you can also implement the documented API contract in another runtime.
 
-## Current features
+## Features
 
-- Responsive AI chat interface\n- Quick workflows for writing, translation, proofreading, summarization, study guides, coding help and image-prompt planning\n- Browser-local text/PDF document loading, copy and AI analysis (PDF extraction uses PDF.js from cdnjs; text is only sent to your backend when you choose Ask AI)
-- BYOK provider selection: OpenAI, Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible endpoints
-- User-configured backend endpoint (not tied to the author's Cloudflare account)
-- Conversation context for the current page session
-- API keys held in browser memory only; cleared on reload
-- No analytics, telemetry, tracking or remote key storage in this starter
+- Responsive AI chat with in-session conversation context.
+- BYOK provider adapters: OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible APIs.
+- Writing, proofreading, translation, summarization, study-guide and coding-assistant workflows.
+- Image-prompt planning assistant.
+- Browser-local document workspace for TXT, Markdown, CSV, JSON and PDF text extraction; copy extracted text or explicitly send it to your own AI backend for analysis.
+- API keys and chat history are held in page memory only; reloading clears them.
+- No bundled analytics, telemetry, tracking, login, database or cloud storage.
 
 ## Architecture
 
 ```
-User's browser
-  ├── User's API key (memory only)
-  └── User's configured backend URL
-          └── Selected AI provider API
+Your browser
+  ├── Your provider key (page memory only)
+  └── Your configured backend URL
+          └── Your selected AI provider API
 ```
 
-The included `worker/index.js` is an optional Cloudflare Workers-compatible backend adapter. It is sample source code only. You deploy it into **your own** account, or replace it with an adapter for another server/runtime. The project author does not host or operate it.
+The browser sends the key to the backend URL you enter. That backend receives it and forwards it to the selected provider. **Only use a backend you own and trust.** The repository author does not operate a shared backend.
 
 ## Quick start
 
 1. Fork or clone this repository.
-2. Host the static frontend on any static host you control, or run it locally with a local web server.
-3. Deploy the included backend adapter to infrastructure you control, or implement the documented `POST /api/chat` contract in your preferred language/runtime.
-4. Open the app → API settings.
-5. Select your provider, enter your own API key, model, and your own backend endpoint.
+2. Host the static files on any static host you control.
+3. Run the Node.js backend below, deploy the optional Worker adapter to your own Cloudflare account, or implement the backend contract in your own stack.
+4. Open the frontend, select **API settings**, and enter your provider, model, provider API key and backend base URL. Enter the backend base URL only (for example `https://api.example.com`); the app appends `/api/chat`.
 
-### Backend contract
+### Node.js backend (Node 20+)
 
-The frontend sends a JSON POST request to `{YOUR_BACKEND_URL}/api/chat`:
+```bash
+cd server
+npm start
+```
+
+Configure environment variables:
+
+- `PORT`: listening port (default `8787`).
+- `ALLOWED_ORIGIN`: exact frontend origin, e.g. `https://your-site.example`. Multiple origins may be comma-separated. Wildcard is the development default; set an explicit origin before public deployment.
+
+Expose the server through HTTPS using your host's reverse proxy or platform TLS. Add platform-level rate limiting, request monitoring without secret logging, and abuse protection before making a public endpoint available.
+
+### Optional Cloudflare Workers adapter
+
+This is only a deployment option. It does not connect to the project author's account.
+
+```bash
+npm install -g wrangler
+wrangler login
+cd worker
+wrangler secret put ALLOWED_ORIGIN
+wrangler deploy
+```
+
+Configure `ALLOWED_ORIGIN` to the frontend origin you control. Never deploy with permissive CORS for a public production endpoint. The root `wrangler.toml` is an alternative config; use one config file, not both.
+
+## Backend API contract
+
+The frontend sends `POST {YOUR_BACKEND_URL}/api/chat`:
 
 ```json
 {
@@ -48,45 +76,27 @@ The frontend sends a JSON POST request to `{YOUR_BACKEND_URL}/api/chat`:
   "model": "gpt-4o-mini",
   "apiKey": "YOUR_OWN_PROVIDER_KEY",
   "baseUrl": "",
-  "messages": [
-    {"role": "user", "content": "Hello"}
-  ]
+  "messages": [{"role": "user", "content": "Hello"}]
 }
 ```
 
-Return JSON: `{"reply":"..."}`. Return errors as `{"error":"..."}` with an appropriate HTTP status. Your backend must validate input, enforce request-size/rate limits, use HTTPS, avoid logging secrets, and restrict CORS to your frontend origin in production.
+Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Implement validation, HTTPS-only upstream calls, request-size limits, timeouts, rate limiting and origin restrictions in your adapter. Never log request bodies, API keys or authorization headers.
 
-### Node.js backend (portable self-hosting option)
+## Tool behavior and limitations
 
-A Node.js 20+ adapter is included in `server/`. It can run on a VPS, container host, or any Node-compatible platform you control:
-
-```bash
-cd server
-npm start
-```
-
-Set `PORT` if your host requires a specific port. Set `ALLOWED_ORIGIN` to your frontend origin, for example `https://your-site.example`. Multiple origins can be comma-separated. The default wildcard is for local evaluation only; configure explicit origins and add rate limiting at your reverse proxy/platform before public production use. For production, do not leave wildcard CORS enabled. Put the service behind HTTPS using your host's supported reverse proxy or platform TLS.
-
-### Optional Cloudflare Workers adapter
-
-The included adapter in `worker/` is optional. If you choose Cloudflare, deploy it only into your own account:
-
-```bash
-npm install -g wrangler
-wrangler login
-cd worker
-wrangler deploy
-```
-
-Set `ALLOWED_ORIGIN` to your own frontend origin for production. Cloudflare is not required by the project.
+- Writing, translation, proofreading, summarization, coding and study workflows send text prompts to your selected AI provider through your backend.
+- PDF and document tools read files in the browser. PDF extraction uses PDF.js from cdnjs; scanned/image-only PDFs require OCR and are not currently OCR-processed. File size is limited to 15 MB in the browser. Only text you explicitly submit for AI analysis is sent to your backend.
+- The current image assistant helps draft image prompts. It does **not** generate image files or send image inputs for vision analysis yet.
+- The current app does not include accounts, persistent history, cloud storage, billing, rate-limit enforcement or user management. Add these only in infrastructure you own and disclose the data handling to your users.
 
 ## Security and billing
 
 - Never commit API keys, tokens, passwords or account credentials.
-- The backend receives the API key so it can forward requests. Use only a backend you control and trust.
-- Do not log request bodies, authorization headers or API keys.
-- Provider billing, terms, rate limits and availability apply to each user's own account. The toolkit itself does not provide free provider API credits.
-- This starter does not persist API keys or chat history. A deployer can add optional storage/authentication, but must disclose what is stored and obtain user consent.
+- The backend receives the API key in the request body. Use only a backend you own and trust.
+- Keep CORS restricted to your own frontend origin; CORS is not a substitute for authentication or rate limiting.
+- Add abuse protection before exposing a backend publicly. Provider usage charges, terms, quotas and model availability apply to each user's own provider account.
+- No provider API credits are included. The toolkit itself is free/open source; provider usage and hosting may cost money.
+- Keys and chat history are not persisted by this frontend. Do not add persistence without clear user consent and a privacy notice.
 
 ## Project structure
 
@@ -95,6 +105,9 @@ Set `ALLOWED_ORIGIN` to your own frontend origin for production. Cloudflare is n
 ├── index.html
 ├── assets/css/style.css
 ├── js/app.js
+├── server/
+│   ├── package.json
+│   └── server.mjs
 └── worker/
     ├── index.js
     └── wrangler.toml
@@ -102,17 +115,13 @@ Set `ALLOWED_ORIGIN` to your own frontend origin for production. Cloudflare is n
 
 ## Roadmap
 
-- [x] Responsive starter interface
-- [x] BYOK chat and configurable user-owned backend URL
-- [x] Multiple AI provider adapters
-- [x] Current-session conversation context
-- [ ] Writing, translation and summarization tools
-- [ ] PDF and document tools
-- [ ] Image generation and analysis integrations
-- [ ] Coding and study tools
-- [ ] User-selectable local/cloud storage adapters
-- [ ] Authentication and optional database adapters
-- [ ] Additional backend runtimes and deployment guides
+- [x] BYOK chat and multiple provider adapters
+- [x] Portable Node.js and optional Cloudflare backend adapters
+- [x] Writing, translation, proofreading, summarization, coding and study workflows
+- [x] Browser-local text and PDF document extraction
+- [ ] Native image generation and vision-provider adapters
+- [ ] Optional user-owned authentication and storage adapters
+- [ ] Additional backend runtimes and automated end-to-end tests
 
 ## License
 
