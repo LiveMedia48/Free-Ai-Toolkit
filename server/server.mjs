@@ -118,4 +118,4 @@ const server=createServer(async(req,res)=>{
     catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
   });
 });
-server.listen(PORT,HOST,()=>process.stdout.write("Free AI Toolkit local app listening at http://"+HOST+":"+PORT+"\\n"));
+server.listen(PORT,HOST,()=>process.stdout.write("Free AI Toolkit local app listening at http://"+HOST+":"+PORT+"\n"));
