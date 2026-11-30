@@ -137,3 +137,7 @@ git clone https://github.com/LiveMedia48/Free-Ai-Toolkit.git
 ```
 
 The Kali-style FIGlet banner appears only for GitHub clone URLs under the `LiveMedia48` account. Other Git commands and other repositories are unchanged. The installer adds a user-level Zsh configuration and stores its files under `~/.local/share/livemedia48-clone-banner`. The Standard font is bundled; no `figlet` package is required. To uninstall, remove the marked block from `~/.zshrc` and delete that data directory.
+
+## Live Media startup banner
+
+When you start the local Node.js backend with `npm start` from the `server` directory, the Live Media Entertainment banner is displayed in the terminal before the server listening message.
