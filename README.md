@@ -48,7 +48,7 @@ npm start
 Configure environment variables:
 
 - `PORT`: listening port (default `8787`).
-- `ALLOWED_ORIGIN`: exact frontend origin, e.g. `https://your-site.example`. Multiple origins may be comma-separated. Wildcard is the development default; set an explicit origin before public deployment.
+- `ALLOWED_ORIGIN`: exact frontend origin, e.g. `https://your-site.example`. Multiple origins may be comma-separated. Browser origins are denied by default until you set this variable; requests without an Origin header are allowed for local CLI testing.
 
 Expose the server through HTTPS using your host's reverse proxy or platform TLS. Add platform-level rate limiting, request monitoring without secret logging, and abuse protection before making a public endpoint available.
 
