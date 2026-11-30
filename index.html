@@ -21,11 +21,11 @@
       <div class="side-label">WORKSPACE</div>
       <button class="nav-item active" data-view="chat"><span>✧</span> AI Chat</button>
       <div class="side-label tools-label">TOOLS</div>
-      <button class="nav-item muted" disabled><span>✎</span> Writing tools</button>
-      <button class="nav-item muted" disabled><span>▤</span> PDF tools</button>
-      <button class="nav-item muted" disabled><span>▧</span> Image tools</button>
-      <button class="nav-item muted" disabled><span>⌘</span> Coding assistant</button>
-      <button class="nav-item muted" disabled><span>◫</span> Study tools</button>
+      <button class="nav-item" data-tool="writing"><span>✎</span> Writing tools</button>
+      <button class="nav-item" data-tool="pdf"><span>▤</span> PDF & documents</button>
+      <button class="nav-item" data-tool="image"><span>▧</span> Image assistant</button>
+      <button class="nav-item" data-tool="coding"><span>⌘</span> Coding assistant</button>
+      <button class="nav-item" data-tool="study"><span>◫</span> Study tools</button>
       <div class="sidebar-bottom">
         <div class="byok-note"><span class="status-dot"></span><div><strong>Your keys. Your control.</strong><small>Bring your own API key</small></div></div>
         <a class="github-link" href="https://github.com/LiveMedia48/Free-Ai-Toolkit" target="_blank" rel="noopener">↗ View on GitHub</a>
@@ -47,6 +47,7 @@
           <p>One simple workspace. Your choice of AI provider.<br class="desktop-break"> Bring your own API key and get to work.</p>
         </div>
 
+        <div class="tool-strip" aria-label="Quick tools"><button class="tool-chip" data-template="Summarize the following in clear bullet points, then list key takeaways:\n\n">Summarize</button><button class="tool-chip" data-template="Translate the following text. Detect its source language and translate into [TARGET LANGUAGE]. Preserve tone and formatting:\n\n">Translate</button><button class="tool-chip" data-template="Proofread and improve the following text. Preserve meaning; explain important changes briefly:\n\n">Proofread</button><button class="tool-chip" data-template="Create a structured study guide with learning objectives, explanations, examples, flashcards and a 5-question quiz about:\n\n">Study guide</button></div>
         <div class="suggestions" id="suggestions">
           <button class="suggestion" data-prompt="Summarize this topic in simple language:"><span>▤</span><strong>Summarize</strong><small>Make complex ideas simple</small></button>
           <button class="suggestion" data-prompt="Rewrite the following text to make it clearer and more professional:"><span>✎</span><strong>Improve writing</strong><small>Rewrite and refine text</small></button>
@@ -54,6 +55,7 @@
           <button class="suggestion" data-prompt="Create a practical study guide with key points and a short quiz about:"><span>◫</span><strong>Study guide</strong><small>Learn with a clear plan</small></button>
         </div>
 
+        <div class="local-tools" id="localTools" hidden><div class="local-tools-head"><strong id="localToolsTitle">Document tools</strong><span>Local processing · no upload</span></div><label for="fileInput">Choose a text or PDF file</label><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf,text/plain,text/markdown,text/csv,application/json,application/pdf"><p id="fileStatus">Text files are read in your browser. PDF text extraction is available when the PDF.js library loads.</p><textarea id="documentText" rows="7" placeholder="Extracted or pasted document text appears here..."></textarea><div class="local-actions"><button type="button" class="secondary-button" id="copyDocument">Copy text</button><button type="button" class="primary-button" id="sendDocument">Ask AI about this document</button></div></div>
         <div class="conversation" id="conversation" aria-live="polite">
           <div class="welcome-message" id="welcomeMessage">
             <div class="welcome-icon">✳</div>
@@ -107,6 +109,7 @@
       <div class="settings-status" id="settingsStatus" role="status"></div>
     </section>
   </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs" type="module"></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
