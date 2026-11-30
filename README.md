@@ -56,9 +56,20 @@ The frontend sends a JSON POST request to `{YOUR_BACKEND_URL}/api/chat`:
 
 Return JSON: `{"reply":"..."}`. Return errors as `{"error":"..."}` with an appropriate HTTP status. Your backend must validate input, enforce request-size/rate limits, use HTTPS, avoid logging secrets, and restrict CORS to your frontend origin in production.
 
+### Node.js backend (portable self-hosting option)
+
+A Node.js 20+ adapter is included in `server/`. It can run on a VPS, container host, or any Node-compatible platform you control:
+
+```bash
+cd server
+npm start
+```
+
+Set `PORT` if your host requires a specific port. Set `ALLOWED_ORIGIN` to your frontend origin, for example `https://your-site.example`. For production, do not leave wildcard CORS enabled. Put the service behind HTTPS using your host's supported reverse proxy or platform TLS.
+
 ### Optional Cloudflare Workers adapter
 
-The included adapter can be deployed by a user in their own Cloudflare account:
+The included adapter in `worker/` is optional. If you choose Cloudflare, deploy it only into your own account:
 
 ```bash
 npm install -g wrangler
@@ -67,7 +78,7 @@ cd worker
 wrangler deploy
 ```
 
-Set `ALLOWED_ORIGIN` to your own frontend origin for production. Do not use wildcard CORS on a public production deployment unless you understand the implications.
+Set `ALLOWED_ORIGIN` to your own frontend origin for production. Cloudflare is not required by the project.
 
 ## Security and billing
 
