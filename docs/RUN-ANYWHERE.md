@@ -5,7 +5,7 @@ This guide is written for people who use Windows, macOS, Linux, WSL/Kali, Androi
 ## What you need
 
 - Git
-- Node.js **20 or newer** (Node 22/24 LTS recommended)
+- Node.js **22 or newer** (Node 24 LTS recommended)
 - A modern browser
 - An AI provider account and API key for AI features. The app has no included credits.
 
