@@ -15,7 +15,7 @@ A global, open-source AI productivity workspace by **Live Media 48**. The reposi
 - Responsive AI chat with in-session conversation context.
 - BYOK provider adapters: OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible APIs.
 - Writing, proofreading, translation, summarization, study-guide and coding-assistant workflows.
-- Image-prompt planning assistant.
+- OpenAI image generation through the `/api/image` endpoint (your own OpenAI key and backend), with square, landscape and portrait sizes.
 - Browser-local document workspace for TXT, Markdown, CSV, JSON and PDF text extraction; copy extracted text or explicitly send it to your own AI backend for analysis.
 - API keys and chat history are held in page memory only; reloading clears them.
 - No bundled analytics, telemetry, tracking, login, database or cloud storage.
@@ -68,7 +68,7 @@ Configure `ALLOWED_ORIGIN` to the frontend origin you control. Never deploy with
 
 ## Backend API contract
 
-The frontend sends `POST {YOUR_BACKEND_URL}/api/chat`:
+The frontend sends `POST {YOUR_BACKEND_URL}/api/chat` for chat and `POST {YOUR_BACKEND_URL}/api/image` for image generation. Image requests contain `{ "apiKey": "YOUR_OPENAI_KEY", "prompt": "description", "size": "1024x1024" }`; success returns `{ "image": "base64-encoded PNG" }`. Image generation uses OpenAI Images API and requires an OpenAI API key with image access.\n\nChat request example:
 
 ```json
 {
@@ -119,7 +119,7 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 - [x] Portable Node.js and optional Cloudflare backend adapters
 - [x] Writing, translation, proofreading, summarization, coding and study workflows
 - [x] Browser-local text and PDF document extraction
-- [ ] Native image generation and vision-provider adapters
+- [x] OpenAI image generation adapter (BYOK)\n- [ ] Vision-provider image analysis adapters
 - [ ] Optional user-owned authentication and storage adapters
 - [ ] Additional backend runtimes and automated end-to-end tests
 
