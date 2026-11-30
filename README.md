@@ -6,7 +6,7 @@ A global, open-source AI productivity workspace. Clone it, run it locally, or de
 
 ## Run locally
 
-Requirements: Git and Node.js 20+ (Node 22/24 LTS recommended).
+Requirements: Git and Node.js 22+ (Node 24 LTS recommended).
 
 ```sh
 git clone https://github.com/LiveMedia48/Free-Ai-Toolkit.git
