@@ -35,6 +35,19 @@ before(async () => {
 });
 after(() => { if (child && child.exitCode === null) child.kill("SIGTERM"); });
 
+
+test("local app serves frontend from the same Node process", async () => {
+  const res = await fetch(base + "/", { headers: { Origin: base } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") || "", /text\/html/);
+  assert.equal(res.headers.get("access-control-allow-origin"), base);
+  assert.match(await res.text(), /Free AI Toolkit/);
+});
+test("local server does not expose backend source files", async () => {
+  const res = await fetch(base + "/server/server.mjs", { headers: { Origin: base } });
+  assert.equal(res.status, 404);
+});
+
 test("unknown route returns 404", async () => {
   const res = await fetch(base + "/missing");
   assert.equal(res.status, 404);
