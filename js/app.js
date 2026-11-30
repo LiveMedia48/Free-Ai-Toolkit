@@ -99,7 +99,7 @@
   async function extractPdf(file){
     const lib=window.pdfjsLib;
     if(!lib)throw new Error("PDF.js is not loaded. Use a text file or paste document text for now.");
-    lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+    lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;let pages=[];
     for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();pages.push(content.items.map(x=>x.str).join(" "));}
     return pages.join("\n\n");
