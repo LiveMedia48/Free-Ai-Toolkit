@@ -3,6 +3,14 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+
+function showLiveMediaBanner() {
+  if (process.stdout.isTTY) console.clear();
+  console.log('\\x1b[1;32m' + " _     _             __  __          _ _        \\n| |   (_)_   _____  |  \\\\/  | ___  __| (_) __ _ \\n| |   | \\\\ \\\\ / / _ \\\\ | |\\\\/| |/ _ \\\\/ _` | |/ _` |\\n| |___| |\\\\ V /  __/ | |  | |  __/ (_| | | (_| |\\n|_____|_| \\\\_/ \\\\___| |_|  |_|\\\\___|\\\\__,_|_|\\\\__,_|" + '\\x1b[0m');
+  console.log('\\x1b[0;91m' + " _____       _            _        _                            _            \\n| ____|_ __ | |_ ___ _ __| |_ __ _(_)_ __  _ __ ___   ___ _ __ | |_ \\n|  _| | '_ \\\\| __/ _ \\\\ '__| __/ _` | | '_ \\\\| '_ ` _ \\\\ / _ \\\\ '_ \\\\| __|\\n| |___| | | | ||  __/ |  | || (_| | | | | | | | | | |  __/ | | | |_ \\n|_____|_| |_|\\\\__\\\\___|_|   \\\\__\\\\__,_|_|_| |_|_| |_| |_|\\\\___|_| |_|\\\\__|" + '\\x1b[0m');
+  console.log('\\x1b[0;90mDEVELOPMENT • AUTOMATION • OPEN SOURCE • AI INNOVATION • DIGITAL SOLUTIONS\\x1b[0m\\n');
+}
+
 const PORT=Number(process.env.PORT||8787);
 const HOST=process.env.HOST||"127.0.0.1";
 const PROJECT_ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
