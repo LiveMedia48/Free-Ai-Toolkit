@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <meta name="description" content="Free, open-source AI productivity toolkit. Bring your own API key.">
+  <title>Free AI Toolkit — Live Media 48</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Free AI Toolkit home">
+        <span class="brand-mark">✳</span>
+        <span><strong>Free AI</strong><small>TOOLKIT</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="chat"><span>✧</span> AI Chat</button>
+      <div class="side-label tools-label">COMING NEXT</div>
+      <button class="nav-item muted" disabled><span>✎</span> Writing tools</button>
+      <button class="nav-item muted" disabled><span>▤</span> PDF tools</button>
+      <button class="nav-item muted" disabled><span>▧</span> Image tools</button>
+      <button class="nav-item muted" disabled><span>⌘</span> Coding assistant</button>
+      <button class="nav-item muted" disabled><span>◫</span> Study tools</button>
+      <div class="sidebar-bottom">
+        <div class="byok-note"><span class="status-dot"></span><div><strong>Your keys. Your control.</strong><small>Bring your own API key</small></div></div>
+        <a class="github-link" href="https://github.com/LiveMedia48/Free-Ai-Toolkit" target="_blank" rel="noopener">↗ View on GitHub</a>
+        <div class="copyright">Made by Live Media 48 · 2026</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">✳</span><strong>Free AI Toolkit</strong></div>
+        <div class="breadcrumb">Workspace <span>/</span> <strong>AI Chat</strong></div>
+        <button class="settings-button" id="openSettings"><span>⚙</span> API settings</button>
+      </header>
+
+      <section class="chat-page" id="chatView">
+        <div class="intro">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR AI WORKSPACE</div>
+          <h1>What can we <span>create</span><br class="desktop-break"> today?</h1>
+          <p>One simple workspace. Your choice of AI provider.<br class="desktop-break"> Bring your own API key and get to work.</p>
+        </div>
+
+        <div class="suggestions" id="suggestions">
+          <button class="suggestion" data-prompt="Summarize this topic in simple language:"><span>▤</span><strong>Summarize</strong><small>Make complex ideas simple</small></button>
+          <button class="suggestion" data-prompt="Rewrite the following text to make it clearer and more professional:"><span>✎</span><strong>Improve writing</strong><small>Rewrite and refine text</small></button>
+          <button class="suggestion" data-prompt="Explain this code step by step and identify any issues:"><span>⌘</span><strong>Explain code</strong><small>Understand code faster</small></button>
+          <button class="suggestion" data-prompt="Create a practical study guide with key points and a short quiz about:"><span>◫</span><strong>Study guide</strong><small>Learn with a clear plan</small></button>
+        </div>
+
+        <div class="conversation" id="conversation" aria-live="polite">
+          <div class="welcome-message" id="welcomeMessage">
+            <div class="welcome-icon">✳</div>
+            <strong>Your next idea starts here.</strong>
+            <span>Choose a suggestion or type a message below.</span>
+          </div>
+        </div>
+
+        <form class="composer" id="chatForm">
+          <textarea id="promptInput" rows="1" placeholder="Message your AI assistant..." aria-label="Message" required></textarea>
+          <div class="composer-bottom">
+            <div class="composer-hint"><span class="key-indicator"></span><span id="providerHint">Set up your API key to start</span></div>
+            <button class="send-button" id="sendButton" type="submit" aria-label="Send message">↑</button>
+          </div>
+        </form>
+        <div class="disclaimer">AI can make mistakes. Check important information. Provider API charges may apply.</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header"><div><div class="eyebrow">CONNECTION</div><h2 id="settingsTitle">API settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div>
+      <p class="modal-description">Connect your own provider key. Your key stays in this page's memory and is cleared when you reload.</p>
+      <label for="providerSelect">AI provider</label>
+      <select id="providerSelect">
+        <option value="openai">OpenAI</option>
+        <option value="groq">Groq</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="custom">Custom OpenAI-compatible</option>
+      </select>
+      <label for="modelInput">Model</label>
+      <input id="modelInput" type="text" value="gpt-4o-mini" autocomplete="off">
+      <label for="apiKeyInput">API key</label>
+      <div class="key-field"><input id="apiKeyInput" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false"><button type="button" id="toggleKey">Show</button></div>
+      <label for="workerInput">Cloudflare Worker URL</label>
+      <input id="workerInput" type="url" placeholder="https://your-worker.your-subdomain.workers.dev" autocomplete="url">
+      <label for="baseUrlInput" id="baseUrlLabel">Custom API base URL <span>(optional for custom provider)</span></label>
+      <input id="baseUrlInput" type="url" placeholder="https://api.example.com/v1">
+      <div class="security-note"><span>盾</span><p><strong>Privacy note</strong>Your key is sent to your Worker only to forward the request to your selected provider. This app does not save it. Only use a Worker you control.</p></div>
+      <div class="modal-actions"><button class="secondary-button" id="clearKey" type="button">Clear key</button><button class="primary-button" id="saveSettings" type="button">Save settings</button></div>
+      <div class="settings-status" id="settingsStatus" role="status"></div>
+    </section>
+  </div>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
