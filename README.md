@@ -133,7 +133,10 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 - [x] Portable Node.js and optional Cloudflare backend adapters
 - [x] Writing, translation, proofreading, summarization, coding and study workflows
 - [x] Browser-local text and PDF document extraction
-- [x] OpenAI image generation adapter (BYOK)\n- [x] OpenAI image analysis (BYOK)\n- [ ] Additional vision-provider adapters
+- [x] OpenAI image generation adapter (BYOK)
+- [x] OpenAI image analysis (BYOK)
+- [x] Backend validation and CORS smoke tests in CI
+- [ ] Additional vision-provider adapters
 - [ ] Optional user-owned authentication and storage adapters
 - [ ] Additional backend runtimes and provider-backed end-to-end tests
 
