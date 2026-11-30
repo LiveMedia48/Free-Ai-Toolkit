@@ -82,10 +82,10 @@
   function showError(message){$("settingsStatus").textContent=message;$("settingsStatus").className="settings-status error";}
   $("testConnection").addEventListener("click",async()=>{
     const provider=$("providerSelect").value,key=$("apiKeyInput").value.trim();
-    const endpoint=$("workerInput").value.trim().replace(/\\/$/,"");
+    const endpoint=$("workerInput").value.trim().replace(/\/$/,"");
     const model=$("modelInput").value.trim(),baseUrl=$("baseUrlInput").value.trim();
     if(!key)return showError("Enter your provider API key first.");
-    if(!endpoint||!/^https:\\/\\//i.test(endpoint))return showError("Enter your own HTTPS backend endpoint.");
+    if(!endpoint||!endpoint.startsWith("https://"))return showError("Enter your own HTTPS backend endpoint.");
     if(!model)return showError("Enter a model name.");
     if(provider==="custom"&&!baseUrl)return showError("Enter the custom provider base URL.");
     const btn=$("testConnection");btn.disabled=true;$("settingsStatus").className="settings-status";$("settingsStatus").textContent="Testing connection…";
