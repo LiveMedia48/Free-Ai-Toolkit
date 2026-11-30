@@ -56,14 +56,14 @@ export default{
     const cors=corsHeaders(request,env);
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
     const url=new URL(request.url);
-    if(url.pathname!=="/api/chat")return json({error:"Not found"},404,cors);
+    if(!["/api/chat","/api/image"].includes(url.pathname))return json({error:"Not found"},404,cors);
     if(request.method!=="POST")return json({error:"Method not allowed"},405,cors);
     const origin=request.headers.get("Origin")||"",allowed=(env.ALLOWED_ORIGIN||"*").split(",").map(v=>v.trim()).filter(Boolean);
     if(!allowed.includes("*")&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,cors);
     try{
       const raw=await request.text();
       if(new TextEncoder().encode(raw).byteLength>60000)return json({error:"Request too large (60 KB maximum)."},413,cors);
-      return json({reply:await handleChat(JSON.parse(raw))},200,cors);
+      const body=JSON.parse(raw);\n      if(url.pathname==="/api/image"){\n        if(typeof body.apiKey!=="string"||body.apiKey.length<8||body.apiKey.length>512)throw new Error("A valid OpenAI API key is required.");\n        if(typeof body.prompt!=="string"||!body.prompt.trim()||body.prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");\n        const size=body.size||"1024x1024";if(!["1024x1024","1536x1024","1024x1536"].includes(size))throw new Error("Unsupported image size.");\n        const upstream=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+body.apiKey},body:JSON.stringify({model:"gpt-image-1",prompt:body.prompt.trim(),size,n:1}),signal:AbortSignal.timeout(120000)});\n        const data=await upstream.json().catch(()=>({}));if(!upstream.ok)throw new Error(String(data?.error?.message||"Image provider rejected the request.").slice(0,500));\n        const image=data?.data?.[0]?.b64_json;if(typeof image!=="string"||!image)throw new Error("Image provider returned no image data.");\n        return json({image},200,cors);\n      }\n      return json({reply:await handleChat(body)},200,cors);
     }catch(error){return json({error:error.message||"Request failed."},400,cors);}
   }
 };
