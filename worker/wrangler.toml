@@ -1,0 +1,8 @@
+name = "free-ai-toolkit-api"
+main = "index.js"
+compatibility_date = "2026-11-30"
+
+# After deploying, restrict this to your website origin, for example:
+# ALLOWED_ORIGIN = "https://your-site.pages.dev"
+[vars]
+ALLOWED_ORIGIN = "*"
