@@ -1,7 +1,7 @@
 const JSON_HEADERS={"Content-Type":"application/json; charset=utf-8"};
 function corsHeaders(request,env){
   const origin=request.headers.get("Origin")||"";
-  const allowed=(env.ALLOWED_ORIGIN||"*").split(",").map(v=>v.trim()).filter(Boolean);
+  const allowed=(env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);
   const ok=allowed.includes("*")||allowed.includes(origin);
   return {"Access-Control-Allow-Origin":ok?(allowed.includes("*")?"*":origin):"null","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Access-Control-Max-Age":"86400","Vary":"Origin"};
 }
