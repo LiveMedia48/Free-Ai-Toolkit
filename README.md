@@ -135,7 +135,7 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 - [x] Browser-local text and PDF document extraction
 - [x] OpenAI image generation adapter (BYOK)\n- [x] OpenAI image analysis (BYOK)\n- [ ] Additional vision-provider adapters
 - [ ] Optional user-owned authentication and storage adapters
-- [ ] Additional backend runtimes and automated end-to-end tests
+- [ ] Additional backend runtimes and provider-backed end-to-end tests
 
 ## License
 
