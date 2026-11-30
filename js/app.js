@@ -8,6 +8,7 @@
     together:{model:"meta-llama/Llama-3.3-70B-Instruct-Turbo"},fireworks:{model:"accounts/fireworks/models/llama-v3p3-70b-instruct"},
     perplexity:{model:"sonar"},custom:{model:""}
   };
+  function isValidBackendUrl(value){try{const u=new URL(value);return u.protocol==="https:"||(u.protocol==="http:"&&(u.hostname==="localhost"||u.hostname==="127.0.0.1"||u.hostname==="[::1]"));}catch{return false;}}
   const state={provider:"openai",model:"gpt-4o-mini",apiKey:"",endpoint:"",baseUrl:"",busy:false,messages:[],visionData:""};
   const modal=$("settingsModal");
   const templates={
@@ -73,7 +74,7 @@
   $("saveSettings").addEventListener("click",()=>{
     const provider=$("providerSelect").value,key=$("apiKeyInput").value.trim(),endpoint=$("workerInput").value.trim().replace(/\/$/,"");
     const model=$("modelInput").value.trim(),base=$("baseUrlInput").value.trim();
-    if(!key)return showError("Enter your API key.");if(!endpoint||!/^https:\/\//i.test(endpoint))return showError("Enter your own HTTPS backend endpoint.");
+    if(!key)return showError("Enter your API key.");if(!endpoint||!isValidBackendUrl(endpoint))return showError("Enter your own HTTPS backend endpoint, or http://localhost for local testing.");
     if(!model)return showError("Enter a model name.");if(provider==="custom"&&!base)return showError("Enter the provider API base URL.");
     if(base&&!/^https:\/\//i.test(base))return showError("Provider API base URL must start with https://");
     state.provider=provider;state.apiKey=key;state.endpoint=endpoint;state.model=model;state.baseUrl=base;clearConversation();updateHint();
@@ -85,7 +86,7 @@
     const endpoint=$("workerInput").value.trim().replace(/\/$/,"");
     const model=$("modelInput").value.trim(),baseUrl=$("baseUrlInput").value.trim();
     if(!key)return showError("Enter your provider API key first.");
-    if(!endpoint||!endpoint.startsWith("https://"))return showError("Enter your own HTTPS backend endpoint.");
+    if(!endpoint||!isValidBackendUrl(endpoint))return showError("Enter your own HTTPS backend endpoint.");
     if(!model)return showError("Enter a model name.");
     if(provider==="custom"&&!baseUrl)return showError("Enter the custom provider base URL.");
     const btn=$("testConnection");btn.disabled=true;$("settingsStatus").className="settings-status";$("settingsStatus").textContent="Testing connection…";
