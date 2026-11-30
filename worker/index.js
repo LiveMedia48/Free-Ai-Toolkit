@@ -19,6 +19,18 @@ async function getReply(response,provider){
   if(provider==="gemini")return(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n");
   return data.choices?.[0]?.message?.content||"";
 }
+async function analyzeImage(body){
+  const {apiKey,image,question="Describe this image and its important details."}=body||{};
+  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("A valid OpenAI API key is required.");
+  if(typeof image!=="string"||!/^data:image\/(jpeg|png|webp);base64,/.test(image)||image.length>8500000)throw new Error("Invalid image data or image exceeds the 6 MB encoded limit.");
+  if(typeof question!=="string"||question.length>4000)throw new Error("Question must be at most 4,000 characters.");
+  const upstream=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:"gpt-4o-mini",max_tokens:1200,messages:[{role:"user",content:[{type:"text",text:question||"Describe this image and its important details."},{type:"image_url",image_url:{url:image,detail:"high"}}]}]}),signal:AbortSignal.timeout(90000)});
+  const data=await upstream.json().catch(()=>({}));
+  if(!upstream.ok)throw new Error(String(data?.error?.message||"Vision provider rejected the request.").slice(0,500));
+  const reply=data?.choices?.[0]?.message?.content;
+  if(typeof reply!=="string"||!reply.trim())throw new Error("No image analysis returned.");
+  return reply;
+}
 async function handleChat(body){
   const {provider,model,apiKey,baseUrl}=body||{};
   const messages=Array.isArray(body?.messages)?body.messages:[{role:"user",content:body?.message||""}];
@@ -56,15 +68,15 @@ export default{
     const cors=corsHeaders(request,env);
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
     const url=new URL(request.url);
-    if(!["/api/chat","/api/image"].includes(url.pathname))return json({error:"Not found"},404,cors);
+    if(!["/api/chat","/api/image","/api/vision"].includes(url.pathname))return json({error:"Not found"},404,cors);
     if(request.method!=="POST")return json({error:"Method not allowed"},405,cors);
     const origin=request.headers.get("Origin")||"",allowed=(env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);
     if(origin&&!allowed.includes("*")&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,cors);
     try{
       const raw=await request.text();
-      if(new TextEncoder().encode(raw).byteLength>60000)return json({error:"Request too large (60 KB maximum)."},413,cors);
+      if(new TextEncoder().encode(raw).byteLength>(url.pathname==="/api/vision"?9000000:60000))return json({error:url.pathname==="/api/vision"?"Image request too large (9 MB maximum).":"Request too large (60 KB maximum)."},413,cors);
       const body=JSON.parse(raw);
-      if(url.pathname==="/api/image"){
+      if(url.pathname==="/api/vision"){return json({reply:await analyzeImage(body)},200,cors);}\n      if(url.pathname==="/api/image"){
         if(typeof body.apiKey!=="string"||body.apiKey.length<8||body.apiKey.length>512)throw new Error("A valid OpenAI API key is required.");
         if(typeof body.prompt!=="string"||!body.prompt.trim()||body.prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");
         const size=body.size||"1024x1024";
