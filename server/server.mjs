@@ -4,6 +4,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PORT=Number(process.env.PORT||8787);
+const HOST=process.env.HOST||"127.0.0.1";
 const PROJECT_ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const MIME={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".ico":"image/x-icon"};
 function isLoopbackHost(host){return host==="localhost"||host==="127.0.0.1"||host==="[::1]";}
