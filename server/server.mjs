@@ -45,6 +45,18 @@ async function generateImage(body){
   if(typeof image!=="string"||!image)throw new Error("Image provider returned no image data.");
   return image;
 }
+async function analyzeImage(body){
+  const {apiKey,image,question="Describe this image and its important details."}=body||{};
+  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("A valid OpenAI API key is required.");
+  if(typeof image!=="string"||!/^data:image\/(jpeg|png|webp);base64,/.test(image)||image.length>8500000)throw new Error("Invalid image data or image exceeds the 6 MB encoded limit.");
+  if(typeof question!=="string"||question.length>4000)throw new Error("Question must be at most 4,000 characters.");
+  const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:"gpt-4o-mini",max_tokens:1200,messages:[{role:"user",content:[{type:"text",text:question||"Describe this image and its important details."},{type:"image_url",image_url:{url:image,detail:"high"}}]}]}),signal:AbortSignal.timeout(90000)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(String(data?.error?.message||"Vision provider rejected the request.").slice(0,500));
+  const reply=data?.choices?.[0]?.message?.content;
+  if(typeof reply!=="string"||!reply.trim())throw new Error("No image analysis returned.");
+  return reply;
+}
 async function chat(body){
   const {provider,model,apiKey,baseUrl}=body||{};
   const messages=Array.isArray(body?.messages)?body.messages:[];
@@ -75,14 +87,14 @@ const server=createServer(async(req,res)=>{
   const allowed=origin?ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin):true;
   const corsOrigin=ALLOWED_ORIGINS.includes("*")?"*":(allowed?origin:"null");
   if(req.method==="OPTIONS"){res.writeHead(204,{"Access-Control-Allow-Origin":corsOrigin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});return res.end();}
-  if(!["/api/chat","/api/image"].includes(req.url)){return send(res,404,{error:"Not found"},corsOrigin);}
+  if(!["/api/chat","/api/image","/api/vision"].includes(req.url)){return send(res,404,{error:"Not found"},corsOrigin);}
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},corsOrigin);
   if(!allowed)return send(res,403,{error:"Origin not allowed."},corsOrigin);
   let raw="",tooLarge=false;
-  req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>60000){tooLarge=true;raw="";}});
+  req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>(req.url==="/api/vision"?9000000:60000)){tooLarge=true;raw="";}});
   req.on("end",async()=>{
-    if(tooLarge)return send(res,413,{error:"Request too large (60 KB maximum)."},corsOrigin);
-    try{const body=JSON.parse(raw);if(req.url==="/api/image"){const image=await generateImage(body);send(res,200,{image},corsOrigin);}else{const reply=await chat(body);send(res,200,{reply},corsOrigin);}}
+    if(tooLarge)return send(res,413,{error:req.url==="/api/vision"?"Image request too large (9 MB maximum).":"Request too large (60 KB maximum)."},corsOrigin);
+    try{const body=JSON.parse(raw);if(req.url==="/api/image"){const image=await generateImage(body);send(res,200,{image},corsOrigin);}else if(req.url==="/api/vision"){const reply=await analyzeImage(body);send(res,200,{reply},corsOrigin);}else{const reply=await chat(body);send(res,200,{reply},corsOrigin);}}
     catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
   });
 });
