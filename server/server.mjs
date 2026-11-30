@@ -82,7 +82,7 @@ const server=createServer(async(req,res)=>{
   req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>60000){tooLarge=true;raw="";}});
   req.on("end",async()=>{
     if(tooLarge)return send(res,413,{error:"Request too large (60 KB maximum)."},corsOrigin);
-    try{const body=JSON.parse(raw);const reply=await chat(body);send(res,200,{reply},corsOrigin);}
+    try{const body=JSON.parse(raw);if(req.url==="/api/image"){const image=await generateImage(body);send(res,200,{image},corsOrigin);}else{const reply=await chat(body);send(res,200,{reply},corsOrigin);}}
     catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
   });
 });
