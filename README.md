@@ -1,77 +1,89 @@
 # Free AI Toolkit
 
-A free, open-source AI productivity workspace by **Live Media 48**. Bring your own API key (BYOK) and connect supported AI providers through your own Cloudflare Worker.
+A global, open-source AI productivity workspace by **Live Media 48**. This is source code for people to run with **their own accounts and infrastructure**.
 
-> This project is under active development. The first release focuses on AI chat and a secure-by-design BYOK request flow.
+## Core principle: bring your own everything
 
-## Features
+- Each user supplies their own AI provider API key.
+- Each deployer hosts the frontend and backend on infrastructure they control.
+- Each deployer configures their own database, storage, authentication and integrations if/when they need them.
+- This repository contains no Live Media 48 API keys, Cloudflare account credentials, hosted backend, database or shared billing.
+- No account belonging to the project author is required to use the software.
 
-- AI chat interface with provider and model selection
-- Bring your own API key
-- OpenAI-compatible providers (OpenAI, Groq, OpenRouter, and compatible custom endpoints)
-- Anthropic Claude API
-- Google Gemini API
-- API keys are kept in page memory and are not written to this repository or browser storage
-- Cloudflare Worker proxy; the Worker forwards the key to the selected provider and does not intentionally persist or log it
-- Responsive HTML, CSS, and vanilla JavaScript frontend
+## Current features
 
-## Important: API keys and costs
+- Responsive AI chat interface
+- BYOK provider selection: OpenAI, Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible endpoints
+- User-configured backend endpoint (not tied to the author's Cloudflare account)
+- Conversation context for the current page session
+- API keys held in browser memory only; cleared on reload
+- No analytics, telemetry, tracking or remote key storage in this starter
 
-- You supply and control your own provider API key.
-- The selected AI provider's terms, rate limits, and billing apply. "Free AI Toolkit" does not mean every provider API is free.
-- Do not share your API key or deploy this app on a device/account you do not trust.
-- The Worker receives the key to forward the request. Do not add request-body/header logging or analytics that capture secrets.
-- Keys are held in page memory only. Reloading the page clears the key.
+## Architecture
 
-## Run locally
+```
+User's browser
+  ├── User's API key (memory only)
+  └── User's configured backend URL
+          └── Selected AI provider API
+```
 
-1. Clone this repository.
-2. Open `index.html` in a modern browser, or serve the folder with a local static server.
-3. Deploy the Worker in `worker/` and enter its URL in the app's **Worker URL** field.
+The included `worker/index.js` is an optional Cloudflare Workers-compatible backend adapter. It is sample source code only. You deploy it into **your own** account, or replace it with an adapter for another server/runtime. The project author does not host or operate it.
 
-Some browsers restrict requests from a `file://` page. A local web server is recommended.
+## Quick start
 
-## Deploy the Cloudflare Worker
+1. Fork or clone this repository.
+2. Host the static frontend on any static host you control, or run it locally with a local web server.
+3. Deploy the included backend adapter to infrastructure you control, or implement the documented `POST /api/chat` contract in your preferred language/runtime.
+4. Open the app → API settings.
+5. Select your provider, enter your own API key, model, and your own backend endpoint.
 
-Install Wrangler and authenticate with Cloudflare:
+### Backend contract
+
+The frontend sends a JSON POST request to `{YOUR_BACKEND_URL}/api/chat`:
+
+```json
+{
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "apiKey": "YOUR_OWN_PROVIDER_KEY",
+  "baseUrl": "",
+  "messages": [
+    {"role": "user", "content": "Hello"}
+  ]
+}
+```
+
+Return JSON: `{"reply":"..."}`. Return errors as `{"error":"..."}` with an appropriate HTTP status. Your backend must validate input, enforce request-size/rate limits, use HTTPS, avoid logging secrets, and restrict CORS to your frontend origin in production.
+
+### Optional Cloudflare Workers adapter
+
+The included adapter can be deployed by a user in their own Cloudflare account:
 
 ```bash
 npm install -g wrangler
 wrangler login
-```
-
-From the repository root:
-
-```bash
 cd worker
 wrangler deploy
 ```
 
-Copy the deployed Worker URL into the app. For production, configure an allowed frontend origin in `worker/wrangler.toml` or your Worker environment.
+Set `ALLOWED_ORIGIN` to your own frontend origin for production. Do not use wildcard CORS on a public production deployment unless you understand the implications.
 
-## Supported provider settings
+## Security and billing
 
-| Provider | API type | Example model |
-|---|---|---|
-| OpenAI | OpenAI-compatible | `gpt-4o-mini` |
-| Groq | OpenAI-compatible | `llama-3.3-70b-versatile` |
-| OpenRouter | OpenAI-compatible | `openai/gpt-4o-mini` |
-| Custom | OpenAI-compatible | Provider-specific |
-| Anthropic | Messages API | `claude-3-5-haiku-latest` |
-| Google Gemini | generateContent API | `gemini-2.0-flash` |
-
-Provider model names and availability can change. Use a model currently enabled for your API account.
+- Never commit API keys, tokens, passwords or account credentials.
+- The backend receives the API key so it can forward requests. Use only a backend you control and trust.
+- Do not log request bodies, authorization headers or API keys.
+- Provider billing, terms, rate limits and availability apply to each user's own account. The toolkit itself does not provide free provider API credits.
+- This starter does not persist API keys or chat history. A deployer can add optional storage/authentication, but must disclose what is stored and obtain user consent.
 
 ## Project structure
 
 ```
 .
 ├── index.html
-├── assets/
-│   └── css/
-│       └── style.css
-├── js/
-│   └── app.js
+├── assets/css/style.css
+├── js/app.js
 └── worker/
     ├── index.js
     └── wrangler.toml
@@ -80,14 +92,16 @@ Provider model names and availability can change. Use a model currently enabled 
 ## Roadmap
 
 - [x] Responsive starter interface
-- [x] BYOK AI chat through a Cloudflare Worker
-- [ ] Conversation history (local, user-controlled)
-- [ ] Writing tools: summarize, rewrite, translate, grammar
-- [ ] Study tools: notes, quizzes, flashcards
-- [ ] Document tools and PDF workflows
-- [ ] Image tools
-- [ ] Provider connection test and model discovery
-- [ ] Usage and privacy controls
+- [x] BYOK chat and configurable user-owned backend URL
+- [x] Multiple AI provider adapters
+- [x] Current-session conversation context
+- [ ] Writing, translation and summarization tools
+- [ ] PDF and document tools
+- [ ] Image generation and analysis integrations
+- [ ] Coding and study tools
+- [ ] User-selectable local/cloud storage adapters
+- [ ] Authentication and optional database adapters
+- [ ] Additional backend runtimes and deployment guides
 
 ## License
 
