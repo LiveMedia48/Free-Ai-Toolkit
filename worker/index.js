@@ -76,7 +76,8 @@ export default{
       const raw=await request.text();
       if(new TextEncoder().encode(raw).byteLength>(url.pathname==="/api/vision"?9000000:60000))return json({error:url.pathname==="/api/vision"?"Image request too large (9 MB maximum).":"Request too large (60 KB maximum)."},413,cors);
       const body=JSON.parse(raw);
-      if(url.pathname==="/api/vision"){return json({reply:await analyzeImage(body)},200,cors);}\n      if(url.pathname==="/api/image"){
+      if(url.pathname==="/api/vision"){return json({reply:await analyzeImage(body)},200,cors);}
+      if(url.pathname==="/api/image"){
         if(typeof body.apiKey!=="string"||body.apiKey.length<8||body.apiKey.length>512)throw new Error("A valid OpenAI API key is required.");
         if(typeof body.prompt!=="string"||!body.prompt.trim()||body.prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");
         const size=body.size||"1024x1024";
