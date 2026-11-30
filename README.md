@@ -68,7 +68,21 @@ Configure `ALLOWED_ORIGIN` to the frontend origin you control. Never deploy with
 
 ## Backend API contract
 
-The frontend sends `POST {YOUR_BACKEND_URL}/api/chat` for chat and `POST {YOUR_BACKEND_URL}/api/image` for image generation. Image requests contain `{ "apiKey": "YOUR_OPENAI_KEY", "prompt": "description", "size": "1024x1024" }`; success returns `{ "image": "base64-encoded PNG" }`. Image generation uses OpenAI Images API and requires an OpenAI API key with image access.\n\nChat request example:
+The frontend sends `POST {YOUR_BACKEND_URL}/api/chat` for chat and `POST {YOUR_BACKEND_URL}/api/image` for image generation. Image requests contain `{ "apiKey": "YOUR_OPENAI_KEY", "prompt": "description", "size": "1024x1024" }`; success returns `{ "image": "base64-encoded PNG" }`. Image generation uses OpenAI Images API and requires an OpenAI API key with image access.
+
+Vision request example (`POST /api/vision`):
+
+```json
+{
+  "apiKey": "YOUR_OWN_OPENAI_KEY",
+  "image": "data:image/jpeg;base64,BASE64_IMAGE_DATA",
+  "question": "Describe the image and read any visible text."
+}
+```
+
+Vision success response: `{"reply":"..."}`. The frontend resizes the image before sending it.
+
+Chat request example:
 
 ```json
 {
