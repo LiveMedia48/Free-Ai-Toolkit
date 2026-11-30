@@ -1,0 +1,76 @@
+import { createServer } from "node:http";
+
+const PORT=Number(process.env.PORT||8787);
+const ALLOWED_ORIGIN=process.env.ALLOWED_ORIGIN||"*";
+const JSON_HEADERS={"Content-Type":"application/json; charset=utf-8"};
+const providers={
+  openai:"https://api.openai.com/v1/chat/completions",
+  groq:"https://api.groq.com/openai/v1/chat/completions",
+  openrouter:"https://openrouter.ai/api/v1/chat/completions",
+  mistral:"https://api.mistral.ai/v1/chat/completions",
+  deepseek:"https://api.deepseek.com/chat/completions",
+  xai:"https://api.x.ai/v1/chat/completions",
+  cerebras:"https://api.cerebras.ai/v1/chat/completions",
+  together:"https://api.together.xyz/v1/chat/completions",
+  fireworks:"https://api.fireworks.ai/inference/v1/chat/completions",
+  perplexity:"https://api.perplexity.ai/chat/completions",
+  custom:"https://api.openai.com/v1/chat/completions"
+};
+function send(res,status,data,origin){
+  res.writeHead(status,{...JSON_HEADERS,"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});
+  res.end(JSON.stringify(data));
+}
+function endpoint(base,fallback,suffix){
+  const u=new URL(base||fallback);
+  if(u.protocol!=="https:")throw new Error("Only HTTPS provider endpoints are allowed.");
+  if(suffix&&!u.pathname.replace(/\/$/,"").endsWith(suffix))u.pathname=u.pathname.replace(/\/$/,"")+suffix;
+  return u;
+}
+async function parseReply(response,provider){
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(String(data?.error?.message||data?.message||"AI provider rejected the request.").slice(0,500));
+  if(provider==="anthropic")return(data.content||[]).filter(p=>p.type==="text").map(p=>p.text).join("\n");
+  if(provider==="gemini")return(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n");
+  return data.choices?.[0]?.message?.content||"";
+}
+async function chat(body){
+  const {provider,model,apiKey,baseUrl}=body||{};
+  const messages=Array.isArray(body?.messages)?body.messages:[];
+  if(![...Object.keys(providers),"anthropic","gemini"].includes(provider))throw new Error("Unsupported provider.");
+  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("Invalid API key.");
+  if(typeof model!=="string"||!model.trim()||model.length>200)throw new Error("Invalid model.");
+  if(!messages.length||messages.length>20||messages.some(m=>!["user","assistant"].includes(m.role)||typeof m.content!=="string"||m.content.length>20000))throw new Error("Invalid messages.");
+  const headers={"Content-Type":"application/json"};let url,payload;
+  if(provider==="anthropic"){
+    url=endpoint(baseUrl,"https://api.anthropic.com/v1/messages","/messages");
+    headers["x-api-key"]=apiKey;headers["anthropic-version"]="2023-06-01";
+    payload={model,max_tokens:2048,messages};
+  }else if(provider==="gemini"){
+    url=endpoint(baseUrl,"https://generativelanguage.googleapis.com","/v1beta/models/"+encodeURIComponent(model)+":generateContent");
+    headers["x-goog-api-key"]=apiKey;
+    payload={contents:messages.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]}))};
+  }else{
+    url=endpoint(baseUrl,providers[provider],"/chat/completions");
+    headers.Authorization="Bearer "+apiKey;payload={model,messages};
+  }
+  const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(60000)});
+  const reply=await parseReply(response,provider);
+  if(!reply)throw new Error("Empty AI response. Check model availability.");
+  return reply;
+}
+const server=createServer(async(req,res)=>{
+  const origin=req.headers.origin||"";
+  const allowed=ALLOWED_ORIGIN==="*"||origin===ALLOWED_ORIGIN;
+  const corsOrigin=ALLOWED_ORIGIN==="*"?"*":(allowed?origin:"null");
+  if(req.method==="OPTIONS"){res.writeHead(204,{"Access-Control-Allow-Origin":corsOrigin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});return res.end();}
+  if(req.url!=="/api/chat"){return send(res,404,{error:"Not found"},corsOrigin);}
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},corsOrigin);
+  if(!allowed)return send(res,403,{error:"Origin not allowed."},corsOrigin);
+  let raw="";
+  req.on("data",chunk=>{raw+=chunk;if(raw.length>60000){req.destroy();}});
+  req.on("end",async()=>{
+    try{const body=JSON.parse(raw);const reply=await chat(body);send(res,200,{reply},corsOrigin);}
+    catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
+  });
+});
+server.listen(PORT,"0.0.0.0",()=>process.stdout.write("Free AI Toolkit API listening on "+PORT+"\n"));
