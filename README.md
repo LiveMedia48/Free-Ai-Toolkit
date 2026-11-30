@@ -51,7 +51,7 @@ node --check server/server.mjs
 node --input-type=module --check < worker/index.js
 ```
 
-The automated smoke tests use fake keys and validate local server behavior without making paid provider calls. GitHub Actions runs these checks on pushes and pull requests. Real provider calls require your own key and may incur charges.
+The automated smoke tests use fake keys and validate local server behavior without making paid provider calls. GitHub Actions runs these checks and a tracked-file credential-pattern scan on pushes and pull requests. Real provider calls require your own key and may incur charges.
 
 ## Backend API
 
@@ -104,7 +104,7 @@ The request contains the user's provider key and model. The backend forwards it 
 - [x] Browser-local text and PDF extraction
 - [x] OpenAI image generation and analysis (BYOK)
 - [x] Backend validation smoke tests and CI
-- [x] Cross-platform terminal and team run guide
+- [x] Cross-platform terminal and team run guide\n- [x] Common credential-pattern scan in CI
 - [ ] Additional vision-provider adapters
 - [ ] Optional user-owned authentication and storage adapters
 - [ ] Additional runtime adapters and provider-backed end-to-end tests
