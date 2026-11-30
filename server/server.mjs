@@ -1,6 +1,22 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { dirname, extname, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PORT=Number(process.env.PORT||8787);
+const PROJECT_ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+const MIME={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".ico":"image/x-icon"};
+function isLoopbackHost(host){return host==="localhost"||host==="127.0.0.1"||host==="[::1]";}
+function localSameOrigin(origin,hostHeader){try{const u=new URL(origin);return u.protocol==="http:"&&isLoopbackHost(u.hostname)&&u.host===hostHeader;}catch{return false;}}
+async function serveStatic(req,res,pathname){
+  let decoded;try{decoded=decodeURIComponent(pathname);}catch{return send(res,400,{error:"Invalid URL path"},"");}
+  if(decoded.includes("\\\\")||decoded.split("/").some(part=>part===".."||part.startsWith(".")))return send(res,403,{error:"Forbidden"},"");
+  const relative=decoded==="/"?"index.html":decoded.replace(/^\\/+/, "");
+  if(!(relative==="index.html"||relative.startsWith("assets/")||relative.startsWith("js/")))return send(res,404,{error:"Not found"},"");
+  const file=resolve(PROJECT_ROOT,relative);
+  if(!file.startsWith(PROJECT_ROOT+sep))return send(res,403,{error:"Forbidden"},"");
+  try{const data=await readFile(file);res.writeHead(200,{"Content-Type":MIME[extname(file).toLowerCase()]||"application/octet-stream","Content-Length":data.length,"X-Content-Type-Options":"nosniff","Cache-Control":"no-store"});return req.method==="HEAD"?res.end():res.end(data);}catch{return send(res,404,{error:"Not found"},"");}
+}
 const ALLOWED_ORIGINS=(process.env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);
 const JSON_HEADERS={"Content-Type":"application/json; charset=utf-8"};
 const providers={
@@ -84,17 +100,20 @@ async function chat(body){
 }
 const server=createServer(async(req,res)=>{
   const origin=req.headers.origin||"";
-  const allowed=origin?ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin):true;
+  const localAllowed=origin&&localSameOrigin(origin,req.headers.host||"");
+  const allowed=origin?ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin)||Boolean(localAllowed):true;
   const corsOrigin=ALLOWED_ORIGINS.includes("*")?"*":(allowed?origin:"null");
   if(req.method==="OPTIONS"){res.writeHead(204,{"Access-Control-Allow-Origin":corsOrigin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});return res.end();}
-  if(!["/api/chat","/api/image","/api/vision"].includes(req.url)){return send(res,404,{error:"Not found"},corsOrigin);}
+  const pathname=new URL(req.url,"http://localhost").pathname;
+  if(!pathname.startsWith("/api/")&&(req.method==="GET"||req.method==="HEAD"))return serveStatic(req,res,pathname);
+  if(!["/api/chat","/api/image","/api/vision"].includes(pathname)){return send(res,404,{error:"Not found"},corsOrigin);}
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},corsOrigin);
   if(!allowed)return send(res,403,{error:"Origin not allowed."},corsOrigin);
   let raw="",tooLarge=false;
-  req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>(req.url==="/api/vision"?9000000:60000)){tooLarge=true;raw="";}});
+  req.on("data",chunk=>{if(tooLarge)return;raw+=chunk.toString("utf8");if(Buffer.byteLength(raw,"utf8")>(pathname==="/api/vision"?9000000:60000)){tooLarge=true;raw="";}});
   req.on("end",async()=>{
-    if(tooLarge)return send(res,413,{error:req.url==="/api/vision"?"Image request too large (9 MB maximum).":"Request too large (60 KB maximum)."},corsOrigin);
-    try{const body=JSON.parse(raw);if(req.url==="/api/image"){const image=await generateImage(body);send(res,200,{image},corsOrigin);}else if(req.url==="/api/vision"){const reply=await analyzeImage(body);send(res,200,{reply},corsOrigin);}else{const reply=await chat(body);send(res,200,{reply},corsOrigin);}}
+    if(tooLarge)return send(res,413,{error:pathname==="/api/vision"?"Image request too large (9 MB maximum).":"Request too large (60 KB maximum)."},corsOrigin);
+    try{const body=JSON.parse(raw);if(pathname==="/api/image"){const image=await generateImage(body);send(res,200,{image},corsOrigin);}else if(pathname==="/api/vision"){const reply=await analyzeImage(body);send(res,200,{reply},corsOrigin);}else{const reply=await chat(body);send(res,200,{reply},corsOrigin);}}
     catch(error){send(res,400,{error:error.message||"Request failed."},corsOrigin);}
   });
 });
