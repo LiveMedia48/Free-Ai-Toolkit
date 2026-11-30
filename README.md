@@ -15,7 +15,7 @@ A global, open-source AI productivity workspace by **Live Media 48**. The reposi
 - Responsive AI chat with in-session conversation context.
 - BYOK provider adapters: OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible APIs.
 - Writing, proofreading, translation, summarization, study-guide and coding-assistant workflows.
-- OpenAI image generation through the `/api/image` endpoint (your own OpenAI key and backend), with square, landscape and portrait sizes.
+- OpenAI image generation and image analysis through your own backend and OpenAI key; images are resized in-browser for analysis, and generated images can be downloaded.
 - Browser-local document workspace for TXT, Markdown, CSV, JSON and PDF text extraction; copy extracted text or explicitly send it to your own AI backend for analysis.
 - API keys and chat history are held in page memory only; reloading clears them.
 - No bundled analytics, telemetry, tracking, login, database or cloud storage.
@@ -86,7 +86,7 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 
 - Writing, translation, proofreading, summarization, coding and study workflows send text prompts to your selected AI provider through your backend.
 - PDF and document tools read files in the browser. PDF extraction uses PDF.js from cdnjs; scanned/image-only PDFs require OCR and are not currently OCR-processed. File size is limited to 15 MB in the browser. Only text you explicitly submit for AI analysis is sent to your backend.
-- The current image assistant helps draft image prompts. It does **not** generate image files or send image inputs for vision analysis yet.
+- Image generation uses OpenAI Images API (`gpt-image-1`) and image analysis uses OpenAI vision (`gpt-4o-mini`). Both require your own OpenAI API key, an enabled account/model, and provider billing. Image analysis resizes to at most 1024 px in the browser; the image is not stored by this app.
 - The current app does not include accounts, persistent history, cloud storage, billing, rate-limit enforcement or user management. Add these only in infrastructure you own and disclose the data handling to your users.
 
 ## Security and billing
@@ -119,7 +119,7 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 - [x] Portable Node.js and optional Cloudflare backend adapters
 - [x] Writing, translation, proofreading, summarization, coding and study workflows
 - [x] Browser-local text and PDF document extraction
-- [x] OpenAI image generation adapter (BYOK)\n- [ ] Vision-provider image analysis adapters
+- [x] OpenAI image generation adapter (BYOK)\n- [x] OpenAI image analysis (BYOK)\n- [ ] Additional vision-provider adapters
 - [ ] Optional user-owned authentication and storage adapters
 - [ ] Additional backend runtimes and automated end-to-end tests
 
