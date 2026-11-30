@@ -15,17 +15,19 @@ function corsHeaders(request, env) {
 function json(data, status, cors) {
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...cors } });
 }
-function safeBaseUrl(value, fallback) {
-  const raw = value || fallback;
-  const url = new URL(raw);
+function endpoint(value, fallback, suffix) {
+  const url = new URL(value || fallback);
   if (url.protocol !== "https:") throw new Error("Only HTTPS provider endpoints are allowed.");
+  if (suffix && !url.pathname.replace(/\/$/, "").endsWith(suffix)) {
+    url.pathname = url.pathname.replace(/\/$/, "") + suffix;
+  }
   return url;
 }
-async function readProviderReply(response, provider) {
+async function providerReply(response, provider) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data?.error?.message || data?.message || "The AI provider rejected the request.";
-    throw new Error(message.slice(0, 500));
+    throw new Error(String(message).slice(0, 500));
   }
   if (provider === "anthropic") return (data.content || []).filter((part) => part.type === "text").map((part) => part.text).join("\n");
   if (provider === "gemini") return (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("\n");
@@ -34,26 +36,27 @@ async function readProviderReply(response, provider) {
 
 async function handleChat(body) {
   const { provider, model, apiKey, baseUrl, message } = body || {};
+  if (!["openai", "groq", "openrouter", "gemini", "anthropic", "custom"].includes(provider)) throw new Error("Unsupported provider.");
   if (typeof apiKey !== "string" || apiKey.length < 8 || apiKey.length > 512) throw new Error("A valid API key is required.");
   if (typeof model !== "string" || !model.trim() || model.length > 160) throw new Error("A valid model name is required.");
   if (typeof message !== "string" || !message.trim() || message.length > 20000) throw new Error("Message must be between 1 and 20,000 characters.");
 
-  let url, headers = { "Content-Type": "application/json" }, payload;
+  const headers = { "Content-Type": "application/json" };
+  let url, payload;
   if (provider === "anthropic") {
-    url = safeBaseUrl(baseUrl, "https://api.anthropic.com/v1/messages");
+    url = endpoint(baseUrl, "https://api.anthropic.com/v1/messages", "/messages");
     headers["x-api-key"] = apiKey;
     headers["anthropic-version"] = "2023-06-01";
     payload = { model, max_tokens: 2048, messages: [{ role: "user", content: message }] };
   } else if (provider === "gemini") {
-    url = safeBaseUrl(baseUrl, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
-    headers.Authorization = "Bearer " + apiKey;
-    payload = { model, messages: [{ role: "user", content: message }] };
+    url = endpoint(baseUrl, "https://generativelanguage.googleapis.com", "/v1beta/models/" + encodeURIComponent(model) + ":generateContent");
+    headers["x-goog-api-key"] = apiKey;
+    payload = { contents: [{ role: "user", parts: [{ text: message }] }] };
   } else {
     const fallback = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions"
       : provider === "openrouter" ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.openai.com/v1/chat/completions";
-    url = safeBaseUrl(baseUrl, fallback);
-    if (!["openai", "groq", "openrouter", "custom"].includes(provider)) throw new Error("Unsupported provider.");
+    url = endpoint(baseUrl, fallback, "/chat/completions");
     headers.Authorization = "Bearer " + apiKey;
     payload = { model, messages: [{ role: "user", content: message }] };
   }
@@ -63,7 +66,7 @@ async function handleChat(body) {
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(60000)
   });
-  const reply = await readProviderReply(response, provider);
+  const reply = await providerReply(response, provider);
   if (!reply) throw new Error("No text response was returned. Check the selected model and provider API.");
   return reply;
 }
