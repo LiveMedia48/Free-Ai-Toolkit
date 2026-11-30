@@ -12,7 +12,7 @@ A global, open-source AI productivity workspace by **Live Media 48**. This is so
 
 ## Current features
 
-- Responsive AI chat interface
+- Responsive AI chat interface\n- Quick workflows for writing, translation, proofreading, summarization, study guides, coding help and image-prompt planning\n- Browser-local text/PDF document loading, copy and AI analysis (PDF extraction uses PDF.js from cdnjs; text is only sent to your backend when you choose Ask AI)
 - BYOK provider selection: OpenAI, Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible endpoints
 - User-configured backend endpoint (not tied to the author's Cloudflare account)
 - Conversation context for the current page session
@@ -65,7 +65,7 @@ cd server
 npm start
 ```
 
-Set `PORT` if your host requires a specific port. Set `ALLOWED_ORIGIN` to your frontend origin, for example `https://your-site.example`. For production, do not leave wildcard CORS enabled. Put the service behind HTTPS using your host's supported reverse proxy or platform TLS.
+Set `PORT` if your host requires a specific port. Set `ALLOWED_ORIGIN` to your frontend origin, for example `https://your-site.example`. Multiple origins can be comma-separated. The default wildcard is for local evaluation only; configure explicit origins and add rate limiting at your reverse proxy/platform before public production use. For production, do not leave wildcard CORS enabled. Put the service behind HTTPS using your host's supported reverse proxy or platform TLS.
 
 ### Optional Cloudflare Workers adapter
 
