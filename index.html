@@ -20,7 +20,7 @@
       </a>
       <div class="side-label">WORKSPACE</div>
       <button class="nav-item active" data-view="chat"><span>✧</span> AI Chat</button>
-      <div class="side-label tools-label">COMING NEXT</div>
+      <div class="side-label tools-label">TOOLS</div>
       <button class="nav-item muted" disabled><span>✎</span> Writing tools</button>
       <button class="nav-item muted" disabled><span>▤</span> PDF tools</button>
       <button class="nav-item muted" disabled><span>▧</span> Image tools</button>
@@ -77,10 +77,17 @@
   <div class="modal-backdrop" id="settingsModal" hidden>
     <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-header"><div><div class="eyebrow">CONNECTION</div><h2 id="settingsTitle">API settings</h2></div><button class="close-button" id="closeSettings" aria-label="Close">×</button></div>
-      <p class="modal-description">Connect your own provider key. Your key stays in this page's memory and is cleared when you reload.</p>
+      <p class="modal-description">Connect your own provider key and your own backend endpoint. The key stays in page memory only and is cleared when you reload.</p>
       <label for="providerSelect">AI provider</label>
       <select id="providerSelect">
         <option value="openai">OpenAI</option>
+        <option value="mistral">Mistral</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="xai">xAI</option>
+        <option value="cerebras">Cerebras</option>
+        <option value="together">Together AI</option>
+        <option value="fireworks">Fireworks AI</option>
+        <option value="perplexity">Perplexity</option>
         <option value="groq">Groq</option>
         <option value="openrouter">OpenRouter</option>
         <option value="gemini">Google Gemini</option>
@@ -91,11 +98,11 @@
       <input id="modelInput" type="text" value="gpt-4o-mini" autocomplete="off">
       <label for="apiKeyInput">API key</label>
       <div class="key-field"><input id="apiKeyInput" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false"><button type="button" id="toggleKey">Show</button></div>
-      <label for="workerInput">Cloudflare Worker URL</label>
-      <input id="workerInput" type="url" placeholder="https://your-worker.your-subdomain.workers.dev" autocomplete="url">
+      <label for="workerInput">Your self-hosted API endpoint</label>
+      <input id="workerInput" type="url" placeholder="https://your-own-api.example.com" autocomplete="url">
       <label for="baseUrlInput" id="baseUrlLabel">Custom API base URL <span>(optional for custom provider)</span></label>
       <input id="baseUrlInput" type="url" placeholder="https://api.example.com/v1">
-      <div class="security-note"><span>盾</span><p><strong>Privacy note</strong>Your key is sent to your Worker only to forward the request to your selected provider. This app does not save it. Only use a Worker you control.</p></div>
+      <div class="security-note"><span>盾</span><p><strong>Privacy note</strong>Your key is sent only to the API endpoint you configure, so that endpoint can forward it to your provider. This app does not save your key. Use only a backend you control.</p></div>
       <div class="modal-actions"><button class="secondary-button" id="clearKey" type="button">Clear key</button><button class="primary-button" id="saveSettings" type="button">Save settings</button></div>
       <div class="settings-status" id="settingsStatus" role="status"></div>
     </section>
