@@ -1,116 +1,79 @@
 # Free AI Toolkit
 
-A global, open-source AI productivity workspace by **Live Media 48**. The repository is software source code: every person deploys it with infrastructure and accounts they control.
+A global, open-source AI productivity workspace. Clone it, run it locally, or deploy it to infrastructure and AI accounts you control.
 
-## BYO everything — no author-owned services
+**Start here:** [Run instructions for Windows, macOS, Linux, WSL/Kali, Termux, VS Code, Git Bash and other terminals](docs/RUN-ANYWHERE.md).
 
-- Bring your own AI provider API key and pay that provider directly.
-- Host the frontend and backend on infrastructure you control.
-- Connect your own optional database, authentication, storage, image provider or other integrations.
-- No Live Media 48 API keys, Cloudflare account, hosted backend, database, storage or shared billing are used.
-- Cloudflare is optional. The included Node.js server is a portable alternative; you can also implement the documented API contract in another runtime.
+## Run locally
+
+Requirements: Git and Node.js 20+ (Node 22/24 LTS recommended).
+
+```sh
+git clone https://github.com/LiveMedia48/Free-Ai-Toolkit.git
+cd Free-Ai-Toolkit/server
+npm start
+```
+
+Open **http://127.0.0.1:8787**. The included Node server serves both the frontend and API; no separate frontend server or package install is required. Keep the terminal open. Stop with **Ctrl+C**.
+
+Then open **API settings** in the app and configure your own provider, model, API key, and backend endpoint `http://127.0.0.1:8787`. Click **Test connection**, then **Save settings**. Keys are held in page memory and cleared on reload.
+
+Detailed copy/paste steps, platform notes, testing, team setup, deployment and troubleshooting: **[docs/RUN-ANYWHERE.md](docs/RUN-ANYWHERE.md)**.
+
+## Architecture: BYO everything
+
+- Bring your own AI provider API key and pay the provider directly.
+- Run or host the frontend/backend on infrastructure you control.
+- Optional database, authentication, storage, team access or other integrations must be configured in infrastructure you own.
+- No Live Media 48 API key, hosted backend, Cloudflare account, database, storage, credits or shared billing are included.
+- Cloudflare Worker is an optional adapter. The portable Node.js backend is the default local run path. You may implement the same API contract in another runtime.
+
+The local Node server binds to `127.0.0.1` by default. For remote hosting, run behind HTTPS and configure exact `ALLOWED_ORIGIN` values. See the run guide before exposing any endpoint publicly.
 
 ## Features
 
 - Responsive AI chat with in-session conversation context.
-- BYOK provider adapters: OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible APIs.
-- Writing, proofreading, translation, summarization, study-guide and coding-assistant workflows.
-- OpenAI image generation and image analysis through your own backend and OpenAI key; images are resized in-browser for analysis, and generated images can be downloaded.
-- Browser-local document workspace for TXT, Markdown, CSV, JSON and PDF text extraction; copy extracted text or explicitly send it to your own AI backend for analysis.
-- API keys and chat history are held in page memory only; reloading clears them.
-- No bundled analytics, telemetry, tracking, login, database or cloud storage.
+- Provider adapters: OpenAI, Google Gemini, Anthropic Claude, Groq, OpenRouter, Mistral, DeepSeek, xAI, Cerebras, Together AI, Fireworks AI, Perplexity and custom OpenAI-compatible APIs.
+- Writing, proofreading, translation, summarization, study guide and coding assistant prompts.
+- Browser-local document workspace for TXT, Markdown, CSV, JSON and PDF text extraction; copy text or explicitly send it to your configured AI backend.
+- OpenAI image generation and image analysis through your own backend and OpenAI key.
+- API keys and chat history stay in page memory only; reloading clears them.
+- No bundled analytics, telemetry, tracking, login or cloud storage.
 
-## Architecture
+## Tests
 
-```
-Your browser
-  ├── Your provider key (page memory only)
-  └── Your configured backend URL
-          └── Your selected AI provider API
-```
+From the repository root:
 
-The browser sends the key to the backend URL you enter. That backend receives it and forwards it to the selected provider. **Only use a backend you own and trust.** The repository author does not operate a shared backend.
-
-## Quick start
-
-1. Fork or clone this repository.
-2. Host the static files on any static host you control.
-3. Run the Node.js backend below, deploy the optional Worker adapter to your own Cloudflare account, or implement the backend contract in your own stack.
-4. Open the frontend, select **API settings**, and enter your provider, model, provider API key and backend base URL. Enter the backend base URL only (for example `https://api.example.com`); the app appends `/api/chat`.
-
-### Node.js backend (Node 20+)
-
-```bash
-cd server
-npm start
+```sh
+npm test --prefix server
+node --check js/app.js
+node --check server/server.mjs
+node --input-type=module --check < worker/index.js
 ```
 
-Configure environment variables:
+The automated smoke tests use fake keys and validate local server behavior without making paid provider calls. GitHub Actions runs these checks on pushes and pull requests. Real provider calls require your own key and may incur charges.
 
-- `PORT`: listening port (default `8787`).
-- `ALLOWED_ORIGIN`: exact frontend origin, e.g. `https://your-site.example`. Multiple origins may be comma-separated. Browser origins are denied by default until you set this variable; requests without an Origin header are allowed for local CLI testing.
+## Backend API
 
-Expose the server through HTTPS using your host's reverse proxy or platform TLS. Add platform-level rate limiting, request monitoring without secret logging, and abuse protection before making a public endpoint available.
+- `POST /api/chat` — text chat
+- `POST /api/image` — OpenAI image generation
+- `POST /api/vision` — OpenAI image analysis
 
-### Optional Cloudflare Workers adapter
+The request contains the user's provider key and model. The backend forwards it to the selected provider. **Only use a backend you own and trust.** Never log API keys, authorization headers, or request bodies.
 
-This is only a deployment option. It does not connect to the project author's account.
+## Important limitations
 
-```bash
-npm install -g wrangler
-wrangler login
-cd worker
-wrangler secret put ALLOWED_ORIGIN
-wrangler deploy
-```
+- PDF.js extracts selectable PDF text. Scanned/image-only PDFs require OCR and are not OCR-processed by this app.
+- Image generation uses OpenAI Images API (`gpt-image-1`); image analysis uses OpenAI vision (`gpt-4o-mini`). Access, quotas and billing depend on the user's provider account.
+- The current frontend does not include user accounts, team management, shared history, database persistence, billing or rate-limit enforcement. Add those only in infrastructure you own and document your data handling.
+- Provider models, API formats and account access can change. Select a currently supported model from your provider.
 
-Configure `ALLOWED_ORIGIN` to the frontend origin you control. Never deploy with permissive CORS for a public production endpoint. The root `wrangler.toml` is an alternative config; use one config file, not both.
+## Security
 
-## Backend API contract
-
-The frontend sends `POST {YOUR_BACKEND_URL}/api/chat` for chat and `POST {YOUR_BACKEND_URL}/api/image` for image generation. Image requests contain `{ "apiKey": "YOUR_OPENAI_KEY", "prompt": "description", "size": "1024x1024" }`; success returns `{ "image": "base64-encoded PNG" }`. Image generation uses OpenAI Images API and requires an OpenAI API key with image access.
-
-Vision request example (`POST /api/vision`):
-
-```json
-{
-  "apiKey": "YOUR_OWN_OPENAI_KEY",
-  "image": "data:image/jpeg;base64,BASE64_IMAGE_DATA",
-  "question": "Describe the image and read any visible text."
-}
-```
-
-Vision success response: `{"reply":"..."}`. The frontend resizes the image before sending it.
-
-Chat request example:
-
-```json
-{
-  "provider": "openai",
-  "model": "gpt-4o-mini",
-  "apiKey": "YOUR_OWN_PROVIDER_KEY",
-  "baseUrl": "",
-  "messages": [{"role": "user", "content": "Hello"}]
-}
-```
-
-Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Implement validation, HTTPS-only upstream calls, request-size limits, timeouts, rate limiting and origin restrictions in your adapter. Never log request bodies, API keys or authorization headers.
-
-## Tool behavior and limitations
-
-- Writing, translation, proofreading, summarization, coding and study workflows send text prompts to your selected AI provider through your backend.
-- PDF and document tools read files in the browser. PDF extraction uses PDF.js from cdnjs; scanned/image-only PDFs require OCR and are not currently OCR-processed. File size is limited to 15 MB in the browser. Only text you explicitly submit for AI analysis is sent to your backend.
-- Image generation uses OpenAI Images API (`gpt-image-1`) and image analysis uses OpenAI vision (`gpt-4o-mini`). Both require your own OpenAI API key, an enabled account/model, and provider billing. Image analysis resizes to at most 1024 px in the browser; the image is not stored by this app.
-- The current app does not include accounts, persistent history, cloud storage, billing, rate-limit enforcement or user management. Add these only in infrastructure you own and disclose the data handling to your users.
-
-## Security and billing
-
-- Never commit API keys, tokens, passwords or account credentials.
-- The backend receives the API key in the request body. Use only a backend you own and trust.
-- Keep CORS restricted to your own frontend origin; CORS is not a substitute for authentication or rate limiting.
-- Add abuse protection before exposing a backend publicly. Provider usage charges, terms, quotas and model availability apply to each user's own provider account.
-- No provider API credits are included. The toolkit itself is free/open source; provider usage and hosting may cost money.
-- Keys and chat history are not persisted by this frontend. Do not add persistence without clear user consent and a privacy notice.
+- Never commit API keys, tokens, passwords, private URLs, personal information or deployment credentials.
+- Keep local environment files and secrets out of Git. `.gitignore` excludes common local secret files.
+- CORS is not authentication. Public/team backends need HTTPS, authentication, rate limiting, quotas, firewalling and secret-safe monitoring.
+- If a key is exposed, revoke it immediately. Removing it in a later commit does not make it safe from Git history or forks.
 
 ## Project structure
 
@@ -120,25 +83,31 @@ Success response: `{"reply":"..." }`. Error response: `{"error":"..."}`. Impleme
 ├── assets/css/style.css
 ├── js/app.js
 ├── server/
+│   ├── server.mjs
 │   ├── package.json
-│   └── server.mjs
-└── worker/
-    ├── index.js
-    └── wrangler.toml
+│   └── test/
+├── worker/
+│   ├── index.js
+│   └── wrangler.toml
+├── docs/
+│   └── RUN-ANYWHERE.md
+├── README.md
+└── LICENSE
 ```
 
 ## Roadmap
 
 - [x] BYOK chat and multiple provider adapters
-- [x] Portable Node.js and optional Cloudflare backend adapters
+- [x] Local one-command frontend + Node API run
+- [x] Optional Cloudflare Worker adapter
 - [x] Writing, translation, proofreading, summarization, coding and study workflows
-- [x] Browser-local text and PDF document extraction
-- [x] OpenAI image generation adapter (BYOK)
-- [x] OpenAI image analysis (BYOK)
-- [x] Backend validation and CORS smoke tests in CI
+- [x] Browser-local text and PDF extraction
+- [x] OpenAI image generation and analysis (BYOK)
+- [x] Backend validation smoke tests and CI
+- [x] Cross-platform terminal and team run guide
 - [ ] Additional vision-provider adapters
 - [ ] Optional user-owned authentication and storage adapters
-- [ ] Additional backend runtimes and provider-backed end-to-end tests
+- [ ] Additional runtime adapters and provider-backed end-to-end tests
 
 ## License
 
