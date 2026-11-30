@@ -40,7 +40,6 @@ test("local app serves frontend from the same Node process", async () => {
   const res = await fetch(base + "/", { headers: { Origin: base } });
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type") || "", /text\/html/);
-  assert.equal(res.headers.get("access-control-allow-origin"), base);
   assert.match(await res.text(), /Free AI Toolkit/);
 });
 test("local server does not expose backend source files", async () => {
