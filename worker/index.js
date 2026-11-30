@@ -60,6 +60,10 @@ export default{
     if(request.method!=="POST")return json({error:"Method not allowed"},405,cors);
     const origin=request.headers.get("Origin")||"",allowed=(env.ALLOWED_ORIGIN||"*").split(",").map(v=>v.trim()).filter(Boolean);
     if(!allowed.includes("*")&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,cors);
-    try{\n      const raw=await request.text();\n      if(new TextEncoder().encode(raw).byteLength>60000)return json({error:"Request too large (60 KB maximum)."},413,cors);\n      return json({reply:await handleChat(JSON.parse(raw))},200,cors);\n    }catch(error){return json({error:error.message||"Request failed."},400,cors);}
+    try{
+      const raw=await request.text();
+      if(new TextEncoder().encode(raw).byteLength>60000)return json({error:"Request too large (60 KB maximum)."},413,cors);
+      return json({reply:await handleChat(JSON.parse(raw))},200,cors);
+    }catch(error){return json({error:error.message||"Request failed."},400,cors);}
   }
 };
