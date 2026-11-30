@@ -41,10 +41,11 @@
   }
   async function sendMessage(message){
     if(state.busy)return;
+    if(message.length>20000){addMessage("assistant","Please keep each message under 20,000 characters.",true);return;}
     if(!state.apiKey||!state.endpoint){openSettings();$("settingsStatus").textContent="Enter your API key and the URL of your own backend."; $("settingsStatus").classList.add("error");return;}
     state.busy=true;updateHint();state.messages.push({role:"user",content:message});addMessage("user",message);const output=addMessage("assistant","Thinking…");
     try{
-      const response=await fetch(state.endpoint.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:state.provider,model:state.model.trim(),apiKey:state.apiKey,baseUrl:state.baseUrl.trim(),messages:state.messages.slice(-20)})});
+      const response=await fetch(state.endpoint.replace(/\/$/,"")+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:state.provider,model:state.model.trim(),apiKey:state.apiKey,baseUrl:state.baseUrl.trim(),messages:(()=>{const selected=[];let size=0;for(const item of state.messages.slice(-20).reverse()){const n=item.content.length;if(size+n>45000)continue;selected.unshift(item);size+=n;}return selected;})()})});
       const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");
       const reply=typeof data.reply==="string"&&data.reply.trim()?data.reply:"The provider returned an empty response.";
       output.textContent=reply;state.messages.push({role:"assistant",content:reply});
@@ -105,6 +106,6 @@
     return pages.join("\n\n");
   }
   $("copyDocument").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("documentText").value);$("fileStatus").textContent="Document text copied.";}catch{$("fileStatus").textContent="Clipboard access is unavailable in this browser.";}});
-  $("sendDocument").addEventListener("click",()=>{const text=$("documentText").value.trim();if(!text){$("fileStatus").textContent="Choose a file or paste document text first.";return;}$("localTools").hidden=true;sendMessage(templates.pdf+text.slice(0,50000));});
+  $("sendDocument").addEventListener("click",()=>{const text=$("documentText").value.trim();if(!text){$("fileStatus").textContent="Choose a file or paste document text first.";return;}$("localTools").hidden=true;sendMessage(templates.pdf+text.slice(0,19000));});
   updateHint();
 })();
