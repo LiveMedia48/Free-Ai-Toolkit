@@ -124,6 +124,37 @@ This project does not include a shared author backend or shared API key. For a t
 - Protect public/team backend access with authentication, rate limits, quotas and monitoring that does not log keys or request bodies. CORS alone is not authentication.
 - Do not share one person's browser session or API key. The app currently keeps keys and chat history in page memory only; it does not provide team accounts, shared history, or user management.
 
+
+### Configure the Node backend for a remote host
+
+For a managed VPS/container behind a reverse proxy that provides HTTPS, set the environment variables before starting Node. Use the exact public frontend origin (no path, no trailing slash) for `ALLOWED_ORIGIN`.
+
+PowerShell:
+
+```powershell
+$env:HOST="0.0.0.0"
+$env:PORT="8787"
+$env:ALLOWED_ORIGIN="https://your-frontend.example"
+npm start
+```
+
+Command Prompt:
+
+```bat
+set HOST=0.0.0.0
+set PORT=8787
+set ALLOWED_ORIGIN=https://your-frontend.example
+npm start
+```
+
+Linux/macOS/WSL/Git Bash:
+
+```sh
+HOST=0.0.0.0 PORT=8787 ALLOWED_ORIGIN=https://your-frontend.example npm start
+```
+
+Replace the example origin with your real frontend domain. Do not expose the Node port directly to the public internet without HTTPS termination, firewall rules, authentication, request limits and rate limiting. Keep the server's key forwarding behavior and secret handling under your control.
+
 ## 7. Optional Cloudflare Worker
 
 Cloudflare is optional. You can use the Node backend above or write an adapter for another platform.
