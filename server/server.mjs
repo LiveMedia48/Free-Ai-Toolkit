@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 
 const PORT=Number(process.env.PORT||8787);
-const ALLOWED_ORIGINS=(process.env.ALLOWED_ORIGIN||"*").split(",").map(v=>v.trim()).filter(Boolean);
+const ALLOWED_ORIGINS=(process.env.ALLOWED_ORIGIN||"").split(",").map(v=>v.trim()).filter(Boolean);
 const JSON_HEADERS={"Content-Type":"application/json; charset=utf-8"};
 const providers={
   openai:"https://api.openai.com/v1/chat/completions",
@@ -33,7 +33,7 @@ async function parseReply(response,provider){
   if(provider==="gemini")return(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n");
   return data.choices?.[0]?.message?.content||"";
 }
-async function chat(body){
+async function generateImage(body){\n  const {apiKey,prompt,size="1024x1024"}=body||{};\n  if(typeof apiKey!=="string"||apiKey.length<8||apiKey.length>512)throw new Error("A valid OpenAI API key is required.");\n  if(typeof prompt!=="string"||!prompt.trim()||prompt.length>4000)throw new Error("Image prompt must be 1–4,000 characters.");\n  if(!["1024x1024","1536x1024","1024x1536"].includes(size))throw new Error("Unsupported image size.");\n  const response=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},body:JSON.stringify({model:"gpt-image-1",prompt:prompt.trim(),size,n:1}),signal:AbortSignal.timeout(120000)});\n  const data=await response.json().catch(()=>({}));\n  if(!response.ok)throw new Error(String(data?.error?.message||"Image provider rejected the request.").slice(0,500));\n  const image=data?.data?.[0]?.b64_json;if(typeof image!=="string"||!image)throw new Error("Image provider returned no image data.");\n  return image;\n}\nasync function chat(body){
   const {provider,model,apiKey,baseUrl}=body||{};
   const messages=Array.isArray(body?.messages)?body.messages:[];
   if(![...Object.keys(providers),"anthropic","gemini"].includes(provider))throw new Error("Unsupported provider.");
@@ -60,10 +60,10 @@ async function chat(body){
 }
 const server=createServer(async(req,res)=>{
   const origin=req.headers.origin||"";
-  const allowed=ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin);
+  const allowed=origin?ALLOWED_ORIGINS.includes("*")||ALLOWED_ORIGINS.includes(origin):true;
   const corsOrigin=ALLOWED_ORIGINS.includes("*")?"*":(allowed?origin:"null");
   if(req.method==="OPTIONS"){res.writeHead(204,{"Access-Control-Allow-Origin":corsOrigin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"});return res.end();}
-  if(req.url!=="/api/chat"){return send(res,404,{error:"Not found"},corsOrigin);}
+  if(!["/api/chat","/api/image"].includes(req.url)){return send(res,404,{error:"Not found"},corsOrigin);}
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},corsOrigin);
   if(!allowed)return send(res,403,{error:"Origin not allowed."},corsOrigin);
   let raw="",tooLarge=false;
