@@ -54,12 +54,12 @@
   }
   function setTool(tool){
     document.querySelectorAll(".nav-item[data-view],.nav-item[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.view==="chat"&&tool==="chat"||b.dataset.tool===tool));
-    const local=$("localTools");local.hidden=tool!=="pdf";
-    if(tool==="chat"){ $("localTools").hidden=true; $("localToolsTitle").textContent="Document tools"; }
+    const local=$("localTools");local.hidden=tool!=="pdf";$("imageTools").hidden=tool!=="image";
+    if(tool==="chat"){ $("localTools").hidden=true;$("imageTools").hidden=true; $("localToolsTitle").textContent="Document tools"; }
     else{
       const names={writing:"Writing assistant",pdf:"PDF & document tools",image:"Image assistant",coding:"Coding assistant",study:"Study tools"};
       $("localToolsTitle").textContent=names[tool]||"AI tools";
-      if(tool!=="pdf"){ $("localTools").hidden=true; const p=templates[tool];$("promptInput").value=p||"";$("promptInput").focus(); }
+      if(tool!=="pdf"){ $("localTools").hidden=true;if(tool==="image"){$("imagePrompt").focus();}else{const p=templates[tool];$("promptInput").value=p||"";$("promptInput").focus();} }
       else $("fileInput").focus();
     }
   }
@@ -106,6 +106,6 @@
     return pages.join("\n\n");
   }
   $("copyDocument").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("documentText").value);$("fileStatus").textContent="Document text copied.";}catch{$("fileStatus").textContent="Clipboard access is unavailable in this browser.";}});
-  $("sendDocument").addEventListener("click",()=>{const text=$("documentText").value.trim();if(!text){$("fileStatus").textContent="Choose a file or paste document text first.";return;}$("localTools").hidden=true;sendMessage(templates.pdf+text.slice(0,19000));});
+  $("generateImage").addEventListener("click",async()=>{const prompt=$("imagePrompt").value.trim();if(!prompt){$("imageStatus").textContent="Enter an image description first.";return;}if(!state.apiKey||!state.endpoint){openSettings();$("imageStatus").textContent="Configure your own backend and OpenAI API key in API settings.";return;}if(state.provider!=="openai"){ $("imageStatus").textContent="Select OpenAI in API settings and use your own OpenAI API key for image generation.";return;}const btn=$("generateImage");btn.disabled=true;$("imageStatus").textContent="Generating… this may take a minute.";$("imageResult").replaceChildren();try{const res=await fetch(state.endpoint.replace(/\/$/,"")+"/api/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apiKey:state.apiKey,prompt,size:"1024x1024"})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||"Image request failed.");if(!data.image)throw new Error("Provider returned no image data.");const img=document.createElement("img");img.alt="AI-generated image";img.src="data:image/png;base64,"+data.image;img.className="generated-image";$("imageResult").append(img);$("imageStatus").textContent="Image generated. It is displayed in this browser session."; }catch(err){$("imageStatus").textContent=err.message||"Image generation failed.";}finally{btn.disabled=false;}});\n  $("sendDocument").addEventListener("click",()=>{const text=$("documentText").value.trim();if(!text){$("fileStatus").textContent="Choose a file or paste document text first.";return;}$("localTools").hidden=true;sendMessage(templates.pdf+text.slice(0,19000));});
   updateHint();
 })();
